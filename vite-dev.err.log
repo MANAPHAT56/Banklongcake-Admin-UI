@@ -1,0 +1,32 @@
+[2m14:42:46[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/admin/stream[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+[2m16:01:16[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/admin/stream[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+[2m16:01:16[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/admin/machines/e61fbe0f-5e30-11f1-8582-2607e299e739/stream[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+[2m16:01:16[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/admin/machines/e61fbe0f-5e30-11f1-8582-2607e299e739/stream[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+[2m17:06:33[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/auth/verify[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+[2m17:06:33[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/auth/verify[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+[2m17:06:33[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/auth/verify[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+[2m17:06:33[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/auth/verify[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)

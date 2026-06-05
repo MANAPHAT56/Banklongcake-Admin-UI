@@ -1,0 +1,61 @@
+
+> cakebin-admin-dashboard@2.0.0 dev
+> vite --host 127.0.0.1
+
+
+  [32m[1mVITE[22m v6.4.2[39m  [2mready in [0m[1m404[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5174[22m/[39m
+[2m15:28:23[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/MachineCreatePage.jsx, /src/pages/MachineEditPage.jsx, /src/pages/MachineListPage.jsx, /src/pages/MachineDetailPage.jsx, /src/components/TransactionsPage.jsx, /src/components/AdminLogs.jsx, /src/components/Auth.jsx, /src/components/NotificationsPage.jsx, /src/components/productDashboard.jsx, /@fs/C:\Github\vending-system\admin-dashboard\src\components\Navbar.jsx, /@fs/C:\Github\vending-system\admin-dashboard\src\components\MachineDashBoard.jsx, /@fs/C:\Github\vending-system\admin-dashboard\src\components\SlotEditForm.jsx[22m
+[2m15:29:33[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Github\vending-system\admin-dashboard\src\components\SlotEditForm.jsx, /src/index.css[22m
+[2m15:30:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineListPage.jsx, /src/index.css[22m
+[2m15:30:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineDetailPage.jsx, /src/index.css[22m
+[2m15:30:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineCreatePage.jsx, /src/index.css[22m
+[2m15:30:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineEditPage.jsx, /src/index.css[22m
+[2m15:30:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Github\vending-system\admin-dashboard\src\components\MachineDashBoard.jsx, /src/index.css[22m
+[2m15:30:35[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Github\vending-system\admin-dashboard\src\components\machines\MachineCard.jsx, /src/index.css[22m
+[2m15:30:49[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineDetailPage.jsx, /src/index.css[22m
+[2m15:30:56[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineCreatePage.jsx, /src/index.css[22m
+[2m15:30:56[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineEditPage.jsx, /src/index.css[22m
+[2m16:00:56[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Github\vending-system\admin-dashboard\src\components\MachineDashBoard.jsx, /src/index.css[22m
+[2m16:05:01[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/@fs/C:\Github\vending-system\admin-dashboard\src\components\machines\MachineForm.jsx, /src/index.css[22m
+[2m16:07:55[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m16:09:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineListPage.jsx, /src/index.css[22m
+[2m16:10:09[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineEditPage.jsx, /src/index.css[22m
+[2m16:10:09[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineCreatePage.jsx, /src/index.css[22m
+[2m16:10:09[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineDetailPage.jsx, /src/index.css[22m
+[2m16:10:50[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/productDashboard.jsx, /src/index.css[22m
+[2m16:11:28[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/productDashboard.jsx, /src/index.css[22m
+[2m16:11:41[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/NotificationsPage.jsx, /src/index.css[22m
+[2m16:11:41[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/TransactionsPage.jsx, /src/index.css[22m
+[2m16:12:03[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/AdminLogs.jsx, /src/index.css[22m
+[2m16:12:12[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/NotificationsPage.jsx, /src/index.css[22m
+[2m16:13:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/components/AdminDashboard.jsx[22m
+[2m16:13:12[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/components/AdminDashboard.jsx[22m
+[2m16:13:12[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/components/AdminDashboard.jsx[22m
+[2m16:13:30[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/AdminLogs.jsx, /src/index.css[22m
+[2m16:13:55[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mpackage.json[22m
+[2m16:35:23[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mpackage.json[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineListPage.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/productDashboard.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineDetailPage.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineEditPage.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineCreatePage.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/TransactionsPage.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/NotificationsPage.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/AdminLogs.jsx, /src/index.css[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mpackage.json[22m
+[2m16:45:43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/components/AdminDashboard.jsx[22m
+[2m16:48:38[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mpackage.json[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mpackage.json[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/components/AdminDashboard.jsx[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineCreatePage.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/AdminLogs.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/NotificationsPage.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/TransactionsPage.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/productDashboard.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineDetailPage.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineEditPage.jsx, /src/index.css[22m
+[2m16:52:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MachineListPage.jsx, /src/index.css[22m

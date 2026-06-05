@@ -1,0 +1,352 @@
+import { useCallback, useEffect, useState, useRef } from 'react';
+import { Plus, Search, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { deleteMachine, fetchMachines, restoreMachine } from '../api/adminApi';
+import { useAdminStream } from '../hooks/useAdminStream';
+import Navbar from '../components/Navbar';
+import MachineCard from '../components/machines/MachineCard';
+import { sseMachineKey } from '../utils/machineRef';
+
+const THAI_PROVINCES = [
+  'กรุงเทพมหานคร',
+  'กระบี่',
+  'กาญจนบุรี',
+  'กาฬสินธุ์',
+  'กำแพงเพชร',
+  'ขอนแก่น',
+  'จันทบุรี',
+  'ฉะเชิงเทรา',
+  'ชลบุรี',
+  'ชัยนาท',
+  'ชัยภูมิ',
+  'ชุมพร',
+  'เชียงราย',
+  'เชียงใหม่',
+  'ตรัง',
+  'ตราด',
+  'ตาก',
+  'นครนายก',
+  'นครปฐม',
+  'นครพนม',
+  'นครราชสีมา',
+  'นครศรีธรรมราช',
+  'นครสวรรค์',
+  'นนทบุรี',
+  'นราธิวาส',
+  'น่าน',
+  'บึงกาฬ',
+  'บุรีรัมย์',
+  'ปทุมธานี',
+  'ประจวบคีรีขันธ์',
+  'ปราจีนบุรี',
+  'ปัตตานี',
+  'พระนครศรีอยุธยา',
+  'พังงา',
+  'พัทลุง',
+  'พิจิตร',
+  'พิษณุโลก',
+  'เพชรบุรี',
+  'เพชรบูรณ์',
+  'แพร่',
+  'พะเยา',
+  'ภูเก็ต',
+  'มหาสารคาม',
+  'มุกดาหาร',
+  'แม่ฮ่องสอน',
+  'ยะลา',
+  'ยโสธร',
+  'ร้อยเอ็ด',
+  'ระนอง',
+  'ระยอง',
+  'ราชบุรี',
+  'ลพบุรี',
+  'ลำปาง',
+  'ลำพูน',
+  'เลย',
+  'ศรีสะเกษ',
+  'สกลนคร',
+  'สงขลา',
+  'สตูล',
+  'สมุทรปราการ',
+  'สมุทรสงคราม',
+  'สมุทรสาคร',
+  'สระแก้ว',
+  'สระบุรี',
+  'สิงห์บุรี',
+  'สุโขทัย',
+  'สุพรรณบุรี',
+  'สุราษฎร์ธานี',
+  'สุรินทร์',
+  'หนองคาย',
+  'หนองบัวลำภู',
+  'อ่างทอง',
+  'อำนาจเจริญ',
+  'อุดรธานี',
+  'อุตรดิตถ์',
+  'อุทัยธานี',
+  'อุบลราชธานี',
+];
+
+const DEFAULT_FILTERS = {
+  search: '',
+  province: '',
+  status: '',
+  connectionStatus: '',
+  sortBy: 'created_at',
+  sortOrder: 'desc',
+  include_deleted: false,
+};
+
+export default function MachineListPage() {
+  const navigate = useNavigate();
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(12);
+  const [machines, setMachines] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [notification, setNotification] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+  const [liveStatus, setLiveStatus] = useState({});
+  const [refreshing, setRefreshing] = useState(false);
+  const initialLoadDone = useRef(false);
+
+  const load = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError(null);
+      const result = await fetchMachines({
+        page,
+        limit,
+        search: filters.search,
+        province: filters.province,
+        status: filters.status,
+        connectionStatus: filters.connectionStatus,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+        include_deleted: filters.include_deleted ? 'true' : '',
+      });
+      setMachines(result.data ?? result.machines ?? []);
+      setPagination(result.pagination ?? { page, limit, total: 0, totalPages: 1 });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [filters, page, limit]);
+
+  useEffect(() => {
+    const isRefresh = initialLoadDone.current;
+    load(isRefresh);
+    initialLoadDone.current = true;
+  }, [load]);
+
+  useEffect(() => {
+    if (!notification) return undefined;
+    const timer = setTimeout(() => setNotification(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notification]);
+
+  useAdminStream((event) => {
+    const key = sseMachineKey(event);
+    if (!key) return;
+    if (event.type === 'machine_status' || event.type === 'connection_status') {
+      setLiveStatus((prev) => ({
+        ...prev,
+        [key]: {
+          connectionStatus: event.connectionStatus ?? prev[key]?.connectionStatus,
+          operationalState: event.operationalState ?? prev[key]?.operationalState,
+          lastSeenAt: event.lastSeenAt ?? event.last_seen_at ?? prev[key]?.lastSeenAt,
+        },
+      }));
+    }
+  });
+
+  function updateFilter(field, value) {
+    setPage(1);
+    setFilters((prev) => ({ ...prev, [field]: value }));
+  }
+
+  async function handleDelete(machine) {
+    setConfirmAction({
+      title: 'ลบเครื่อง',
+      description: `ต้องการลบ ${machine.name} ใช่หรือไม่?\n(ข้อมูลย้อนหลังจะยังคงอยู่)`,
+      actionLabel: 'ลบเครื่อง',
+      actionType: 'delete',
+      execute: async () => {
+        setConfirmLoading(true);
+        try {
+          await deleteMachine(machine.machine_uuid);
+          setNotification('ลบเครื่องสำเร็จ');
+          await load(true);
+        } catch (err) {
+          setError(err.message || 'ไม่สามารถลบเครื่องได้');
+        } finally {
+          setConfirmLoading(false);
+          setConfirmAction(null);
+        }
+      },
+    });
+  }
+
+  async function handleRestore(machine) {
+    setConfirmAction({
+      title: 'กู้คืนเครื่อง',
+      description: `ต้องการกู้คืน ${machine.name} ใช่หรือไม่?`,
+      actionLabel: 'กู้คืนเครื่อง',
+      actionType: 'restore',
+      execute: async () => {
+        setConfirmLoading(true);
+        try {
+          await restoreMachine(machine.machine_uuid);
+          setNotification('กู้คืนเครื่องสำเร็จ');
+          await load(true);
+        } catch (err) {
+          setError(err.message || 'ไม่สามารถกู้คืนเครื่องได้');
+        } finally {
+          setConfirmLoading(false);
+          setConfirmAction(null);
+        }
+      },
+    });
+  }
+
+  return (
+    <div className="min-h-screen cb-page-bg">
+      <Navbar />
+      {confirmAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="p-6">
+              <h2 className="text-xl font-bold text-cb-ink">{confirmAction.title}</h2>
+              <p className="mt-3 whitespace-pre-line text-sm text-cb-ink-soft">{confirmAction.description}</p>
+            </div>
+            <div className="flex flex-col gap-3 border-t border-cb-secondary/10 bg-cb-bg-soft px-6 py-4 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                disabled={confirmLoading}
+                className="flex-1 rounded-2xl border border-cb-secondary/70 bg-white px-4 py-3 text-sm font-semibold text-cb-ink hover:bg-cb-bg-soft transition"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={confirmAction.execute}
+                disabled={confirmLoading}
+                className={`flex-1 rounded-2xl px-4 py-3 text-sm font-semibold text-white transition ${confirmAction.actionType === 'delete' ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'} disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                {confirmLoading ? 'กำลังดำเนินการ...' : confirmAction.actionLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <header className="border-b border-cb-secondary/60 bg-white/85 px-4 py-5 backdrop-blur sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-cb-ink">Machine Management</h1>
+              {refreshing && <Loader2 className="h-5 w-5 animate-spin text-cb-ink-soft" />}
+            </div>
+            <p className="text-sm text-cb-ink-soft">{pagination.total} machines</p>
+          </div>
+          <button type="button" onClick={() => navigate('/machines/new')} className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+            <Plus size={16} />
+            New machine
+          </button>
+        </div>
+      </header>
+
+      <section className="border-b border-cb-secondary/60 bg-white/85 px-4 py-3 sm:px-6">
+        <div className="mx-auto grid max-w-7xl gap-3 lg:grid-cols-[1fr_160px_170px_170px_160px_130px]">
+          <label className="relative">
+            <Search className="pointer-events-none absolute left-3 top-2.5 text-cb-ink-faint" size={16} />
+            <input value={filters.search} onChange={(e) => updateFilter('search', e.target.value)} placeholder="Search name, location, province, firmware, carrier" className="w-full rounded-lg border-2 border-cb-secondary py-2 pl-9 pr-3 text-sm" />
+          </label>
+          <select value={filters.province} onChange={(e) => updateFilter('province', e.target.value)} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">
+            <option value="">All provinces</option>
+            {THAI_PROVINCES.map((province) => (
+              <option key={province} value={province}>
+                {province}
+              </option>
+            ))}
+          </select>
+          <select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">
+            <option value="">All service</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="INACTIVE">INACTIVE</option>
+            <option value="MAINTENANCE">MAINTENANCE</option>
+          </select>
+          <select value={filters.connectionStatus} onChange={(e) => updateFilter('connectionStatus', e.target.value)} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">
+            <option value="">All connection</option>
+            <option value="ONLINE">ONLINE</option>
+            <option value="STALE">STALE</option>
+            <option value="OFFLINE">OFFLINE</option>
+          </select>
+          <select value={filters.sortBy} onChange={(e) => updateFilter('sortBy', e.target.value)} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">
+            <option value="created_at">Created</option>
+            <option value="name">Name</option>
+            <option value="province">Province</option>
+            <option value="connection_status">Connection</option>
+            <option value="sales_count">Sales</option>
+            <option value="total_revenue">Revenue</option>
+            <option value="last_seen_at">Last seen</option>
+          </select>
+          <select value={filters.sortOrder} onChange={(e) => updateFilter('sortOrder', e.target.value)} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">
+            <option value="desc">Desc</option>
+            <option value="asc">Asc</option>
+          </select>
+          <label className="flex items-center gap-2 text-sm text-cb-ink lg:col-span-full">
+            <input type="checkbox" checked={filters.include_deleted} onChange={(e) => updateFilter('include_deleted', e.target.checked)} />
+            Include deleted machines
+          </label>
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-7xl p-4 pb-24 sm:p-6 sm:pb-24">
+        {notification && (
+          <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 shadow-sm">
+            {notification}
+          </div>
+        )}
+        {error && <div className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">{error}</div>}
+        {loading && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-64 animate-pulse rounded-lg bg-cb-secondary" />)}</div>}
+        {!loading && !error && machines.length === 0 && <div className="rounded-lg border border-cb-secondary bg-white p-8 text-center text-cb-ink-soft">No machines found.</div>}
+        {!loading && !error && machines.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {machines.map((machine) => (
+              <MachineCard
+                key={machine.machineUuid ?? machine.machine_uuid}
+                machine={machine}
+                liveStatus={liveStatus[machine.machineUuid ?? machine.machine_uuid]}
+                onView={() => navigate(`/machines/${machine.machineUuid ?? machine.machine_uuid}`)}
+                onEdit={() => navigate(`/machines/${machine.machineUuid ?? machine.machine_uuid}/edit`)}
+                onDelete={() => handleDelete(machine)}
+                onRestore={() => handleRestore(machine)}
+              />
+            ))}
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <select value={limit} onChange={(e) => { setPage(1); setLimit(Number(e.target.value)); }} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">
+            {[6, 12, 24, 48].map((value) => <option key={value} value={value}>{value} per page</option>)}
+          </select>
+          <div className="flex items-center justify-end gap-2">
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-lg border border-cb-secondary bg-white px-3 py-2 text-sm disabled:opacity-50">Prev</button>
+            <span className="text-sm text-cb-ink-soft">Page {pagination.page} of {pagination.totalPages || 1}</span>
+            <button type="button" disabled={page >= (pagination.totalPages || 1)} onClick={() => setPage((p) => p + 1)} className="rounded-lg border border-cb-secondary bg-white px-3 py-2 text-sm disabled:opacity-50">Next</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
