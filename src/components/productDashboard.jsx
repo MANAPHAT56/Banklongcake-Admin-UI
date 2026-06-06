@@ -299,7 +299,7 @@ export default function ProductDashboard() {
 
   // ── Scroll to top on mount ──────────────────────────────────────────────────
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const loadProducts = async (currentPage, searchQuery, includeDeleted, sort, order, isRefresh = false) => {
