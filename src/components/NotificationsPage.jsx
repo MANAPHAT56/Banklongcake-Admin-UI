@@ -1,4 +1,3 @@
-
 // NotificationsPage.jsx
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
@@ -792,6 +791,7 @@ export default function NotificationsPage() {
           maxWidth: 980,
           margin: '0 auto',
           padding: '1.5rem',
+          paddingBottom: 'calc(3.5rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
         {/* Metrics */}
@@ -1186,7 +1186,7 @@ export default function NotificationsPage() {
               style={{
                 ...sectionCard,
 
-                display: 'flex',
+                display: 'flix',
                 justifyContent: 'center',
                 alignItems: 'center',
                 gap: 14,
