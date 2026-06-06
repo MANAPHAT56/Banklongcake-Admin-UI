@@ -72,9 +72,7 @@ function ProductModal({ product, onClose, onSaved }) {
   const fileRef = useRef();
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-useEffect(() => {
-  window.scrollTo({ top: 0, behavior: 'instant' });
-}, []);
+
   const handleFile = (e) => {
     const f = e.target.files?.[0];
     if (!f) return;

@@ -49,9 +49,7 @@ export default function MachineDashboard({ embedded = false }) {
 
   const [liveConnection, setLiveConnection] = useState(null);
   const [liveOperational, setLiveOperational] = useState(null);
-useEffect(() => {
-  window.scrollTo({ top: 0, behavior: 'instant' });
-}, []);
+
   const load = useCallback(async (isRefresh = false) => {
     try {
       if (isRefresh) {
