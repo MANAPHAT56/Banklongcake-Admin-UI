@@ -95,7 +95,6 @@ function ChangeRow({ label, change, format }) {
   );
 }
 
-// แสดงรูปภาพ from → to
 function ImageChangeRow({ label, change }) {
   if (!change) return null;
   const changed = change.from !== change.to;
@@ -150,18 +149,18 @@ function DetailModal({ log, onClose }) {
           </>
         );
 
-     case 'SLOT_UPDATED': {
-  const c = details.changes ?? {};
-  return (
-    <>
-      <DetailRow label="Slot"       value={`#${details.slotNumber}`} />
-      <ChangeRow label="สินค้า"     change={c.productName} />
-      <ChangeRow label="Stock"      change={c.stockQuantity} format={v => v !== null && v !== undefined ? `${v} ชิ้น` : '—'} />
-      <ChangeRow label="ราคา"       change={c.price} format={formatPrice} />
-      <ImageChangeRow label="รูปภาพ" change={c.imageUrl} />  {/* ← เพิ่ม */}
-    </>
-  );
-}
+      case 'SLOT_UPDATED': {
+        const c = details.changes ?? {};
+        return (
+          <>
+            <DetailRow label="Slot"       value={`#${details.slotNumber}`} />
+            <ChangeRow label="สินค้า"     change={c.productName} />
+            <ChangeRow label="Stock"      change={c.stockQuantity} format={v => v !== null && v !== undefined ? `${v} ชิ้น` : '—'} />
+            <ChangeRow label="ราคา"       change={c.price} format={formatPrice} />
+            <ImageChangeRow label="รูปภาพ" change={c.imageUrl} />
+          </>
+        );
+      }
 
       case 'MACHINE_STATUS_UPDATED': {
         const c = details.changes ?? {};
@@ -343,39 +342,65 @@ function FilterBar({ filters, setFilters, machines }) {
   );
 }
 
+// ─── Pagination (same style as NotificationsPage) ─────────────────────────────
+
 function Pagination({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null;
-
-  const pages = [];
-  const start = Math.max(1, page - 2);
-  const end   = Math.min(totalPages, page + 2);
-  for (let i = start; i <= end; i++) pages.push(i);
-
   return (
-    <div className="flex items-center justify-center gap-1 py-4">
-      <button disabled={page <= 1} onClick={() => onChange(page - 1)}
-        className="rounded-lg border border-cb-secondary/60 px-3 py-1.5 text-sm text-cb-ink-soft disabled:opacity-40 hover:bg-cb-bg-soft transition-colors">←</button>
-      {start > 1 && (
-        <>
-          <button onClick={() => onChange(1)} className="rounded-lg px-3 py-1.5 text-sm text-cb-ink-soft hover:bg-cb-bg-soft">1</button>
-          {start > 2 && <span className="px-1 text-cb-ink-faint text-sm">…</span>}
-        </>
-      )}
-      {pages.map(p => (
-        <button key={p} onClick={() => onChange(p)}
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors
-            ${p === page ? 'cb-btn cb-btn-primary shadow-sm' : 'text-cb-ink-soft hover:bg-cb-bg-soft border border-cb-secondary/60'}`}>
-          {p}
-        </button>
-      ))}
-      {end < totalPages && (
-        <>
-          {end < totalPages - 1 && <span className="px-1 text-cb-ink-faint text-sm">…</span>}
-          <button onClick={() => onChange(totalPages)} className="rounded-lg px-3 py-1.5 text-sm text-cb-ink-soft hover:bg-cb-bg-soft">{totalPages}</button>
-        </>
-      )}
-      <button disabled={page >= totalPages} onClick={() => onChange(page + 1)}
-        className="rounded-lg border border-cb-secondary/60 px-3 py-1.5 text-sm text-cb-ink-soft disabled:opacity-40 hover:bg-cb-bg-soft transition-colors">→</button>
+    <div
+      style={{
+        background: 'var(--color-background-primary, #fff)',
+        border: '1px solid var(--color-border-tertiary, #e5e7eb)',
+        borderRadius: 22,
+        padding: '1rem',
+        boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 14,
+        marginTop: '2rem',
+      }}
+    >
+      <button
+        onClick={() => onChange(Math.max(1, page - 1))}
+        disabled={page <= 1}
+        style={{
+          padding: '8px 14px',
+          borderRadius: 14,
+          border: '1px solid var(--color-border-secondary, #d1d5db)',
+          background: 'var(--color-background-primary, #fff)',
+          cursor: page <= 1 ? 'not-allowed' : 'pointer',
+          opacity: page <= 1 ? 0.4 : 1,
+          fontSize: 14,
+        }}
+      >
+        ก่อนหน้า
+      </button>
+
+      <span
+        style={{
+          fontSize: 14,
+          color: 'var(--color-text-secondary, #6b7280)',
+        }}
+      >
+        หน้า {page} / {totalPages}
+      </span>
+
+      <button
+        onClick={() => onChange(Math.min(totalPages, page + 1))}
+        disabled={page >= totalPages}
+        style={{
+          padding: '8px 14px',
+          borderRadius: 14,
+          border: '1px solid var(--color-border-secondary, #d1d5db)',
+          background: 'var(--color-background-primary, #fff)',
+          cursor: page >= totalPages ? 'not-allowed' : 'pointer',
+          opacity: page >= totalPages ? 0.4 : 1,
+          fontSize: 14,
+        }}
+      >
+        ถัดไป
+      </button>
     </div>
   );
 }
@@ -444,7 +469,10 @@ export default function AdminLogs() {
       </div>
 
       {/* Main */}
-      <main className="mx-auto max-w-5xl p-4 sm:p-6">
+      <main
+        className="mx-auto max-w-5xl p-4 sm:p-6"
+        style={{ paddingBottom: 'calc(3.5rem + env(safe-area-inset-bottom, 0px))' }}
+      >
         {error && (
           <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{error}</div>
         )}
