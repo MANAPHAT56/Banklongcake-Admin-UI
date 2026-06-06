@@ -1,3 +1,4 @@
+// AdminLogs.jsx
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { fetchAdminLogs, fetchMachines } from '../api/adminApi';
 import Navbar from './Navbar';
@@ -173,9 +174,10 @@ function DetailModal({ log, onClose }) {
         );
       }
 
-      case 'PRODUCT_CREATED':
+     case 'PRODUCT_CREATED':
         return (
           <>
+            {details.productId && <DetailRow label="รหัสสินค้า" value={details.productId} />}
             <DetailRow label="ชื่อสินค้า"  value={details.name} highlight />
             <DetailRow label="ราคา"        value={formatPrice(details.price)} />
             {details.description && <DetailRow label="คำอธิบาย" value={details.description} />}
@@ -192,6 +194,7 @@ function DetailModal({ log, onClose }) {
         const c = details.changes ?? {};
         return (
           <>
+            {details.productId && <DetailRow label="รหัสสินค้า" value={details.productId} />}
             <ChangeRow label="ชื่อสินค้า"  change={c.name} />
             <ChangeRow label="ราคา"        change={c.price}       format={formatPrice} />
             <ChangeRow label="คำอธิบาย"   change={c.description} />
@@ -204,6 +207,7 @@ function DetailModal({ log, onClose }) {
       case 'PRODUCT_RESTORED':
         return (
           <>
+            {details.productId && <DetailRow label="รหัสสินค้า" value={details.productId} />}
             <DetailRow label="ชื่อสินค้า" value={details.name} highlight />
             <DetailRow label="ราคา"       value={formatPrice(details.price)} />
           </>
@@ -342,65 +346,66 @@ function FilterBar({ filters, setFilters, machines }) {
   );
 }
 
-// ─── Pagination (same style as NotificationsPage) ─────────────────────────────
+// ─── Pagination — same style as TransactionsPage ──────────────────────────────
 
-function Pagination({ page, totalPages, onChange }) {
+function Pagination({ page, totalPages, total, limit, onChange }) {
   if (totalPages <= 1) return null;
+
+  const from = (page - 1) * limit + 1;
+  const to   = Math.min(page * limit, total);
+
+  const pages = Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+    if (totalPages <= 5) return i + 1;
+    if (page <= 3) return i + 1;
+    if (page >= totalPages - 2) return totalPages - 4 + i;
+    return page - 2 + i;
+  });
+
   return (
-    <div
-      style={{
-        background: 'var(--color-background-primary, #fff)',
-        border: '1px solid var(--color-border-tertiary, #e5e7eb)',
-        borderRadius: 22,
-        padding: '1rem',
-        boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 14,
-        marginTop: '2rem',
-      }}
-    >
-      <button
-        onClick={() => onChange(Math.max(1, page - 1))}
-        disabled={page <= 1}
-        style={{
-          padding: '8px 14px',
-          borderRadius: 14,
-          border: '1px solid var(--color-border-secondary, #d1d5db)',
-          background: 'var(--color-background-primary, #fff)',
-          cursor: page <= 1 ? 'not-allowed' : 'pointer',
-          opacity: page <= 1 ? 0.4 : 1,
-          fontSize: 14,
-        }}
-      >
-        ก่อนหน้า
-      </button>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-20 mt-4">
+      <p className="text-sm text-cb-ink-soft">
+        แสดง <span className="font-medium text-cb-ink">{from}–{to}</span> จาก{' '}
+        <span className="font-medium text-cb-ink">{total.toLocaleString()}</span> รายการ
+      </p>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onChange(1)}
+          disabled={page === 1}
+          className="rounded-lg px-2.5 py-1.5 text-sm text-cb-ink-soft hover:bg-cb-bg-soft disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >«</button>
+        <button
+          type="button"
+          onClick={() => onChange(page - 1)}
+          disabled={page === 1}
+          className="rounded-lg px-2.5 py-1.5 text-sm text-cb-ink-soft hover:bg-cb-bg-soft disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >‹</button>
 
-      <span
-        style={{
-          fontSize: 14,
-          color: 'var(--color-text-secondary, #6b7280)',
-        }}
-      >
-        หน้า {page} / {totalPages}
-      </span>
+        {pages.map(p => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onChange(p)}
+            className={`rounded-lg min-w-[34px] px-2.5 py-1.5 text-sm font-medium transition-colors
+              ${p === page
+                ? 'cb-btn cb-btn-primary'
+                : 'text-cb-ink-soft hover:bg-cb-bg-soft'}`}
+          >{p}</button>
+        ))}
 
-      <button
-        onClick={() => onChange(Math.min(totalPages, page + 1))}
-        disabled={page >= totalPages}
-        style={{
-          padding: '8px 14px',
-          borderRadius: 14,
-          border: '1px solid var(--color-border-secondary, #d1d5db)',
-          background: 'var(--color-background-primary, #fff)',
-          cursor: page >= totalPages ? 'not-allowed' : 'pointer',
-          opacity: page >= totalPages ? 0.4 : 1,
-          fontSize: 14,
-        }}
-      >
-        ถัดไป
-      </button>
+        <button
+          type="button"
+          onClick={() => onChange(page + 1)}
+          disabled={page === totalPages}
+          className="rounded-lg px-2.5 py-1.5 text-sm text-cb-ink-soft hover:bg-cb-bg-soft disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >›</button>
+        <button
+          type="button"
+          onClick={() => onChange(totalPages)}
+          disabled={page === totalPages}
+          className="rounded-lg px-2.5 py-1.5 text-sm text-cb-ink-soft hover:bg-cb-bg-soft disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >»</button>
+      </div>
     </div>
   );
 }
@@ -418,6 +423,11 @@ export default function AdminLogs() {
   const [filters, setFilters] = useState({
     action: '', machineId: '', page: 1, limit: 50,
   });
+
+  // ── Scroll to top on page change ──────────────────────────
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [filters.page]);
 
   useEffect(() => {
     fetchMachines().then(setMachines).catch(() => {});
@@ -541,6 +551,8 @@ export default function AdminLogs() {
         <Pagination
           page={pagination.page}
           totalPages={pagination.totalPages}
+          total={pagination.total}
+          limit={filters.limit}
           onChange={p => setFilters(prev => ({ ...prev, page: p }))}
         />
       </main>
