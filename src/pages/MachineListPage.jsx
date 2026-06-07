@@ -310,9 +310,8 @@ export default function MachineListPage() {
           {/* ← Registration filter ใหม่ */}
           <select value={filters.registrationStatus} onChange={(e) => updateFilter('registrationStatus', e.target.value)} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">
             <option value="">All registration</option>
-            <option value="REGISTERED">REGISTERED</option>
-            <option value="UNREGISTERED">UNREGISTERED</option>
-            <option value="PENDING">PENDING</option>
+            <option value="REGISTERED">ลงทะเบียนแล้ว</option>
+            <option value="UNREGISTERED">ยังไม่ลงทะเบียน</option>
           </select>
 
           <select value={filters.sortBy} onChange={(e) => updateFilter('sortBy', e.target.value)} className="rounded-lg border-2 border-cb-secondary bg-white px-3 py-2 text-sm">

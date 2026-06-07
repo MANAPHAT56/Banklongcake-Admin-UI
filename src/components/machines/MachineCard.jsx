@@ -31,8 +31,8 @@ function StatusPill({ value, tone = 'slate' }) {
 }
 
 const REG_BADGE = {
-  REGISTERED:   { label: 'Registered',   cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', dot: 'bg-emerald-500' },
-  UNREGISTERED: { label: 'Unregistered', cls: 'bg-zinc-100 text-zinc-500 ring-zinc-200',          dot: 'bg-zinc-400'    },
+  REGISTERED:   { label: 'ลงทะเบียนแล้ว',   cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', dot: 'bg-emerald-500' },
+  UNREGISTERED: { label: 'ยังไม่ลงทะเบียน', cls: 'bg-zinc-100 text-zinc-500 ring-zinc-200',          dot: 'bg-zinc-400'    },
   PENDING:      { label: 'Pending',       cls: 'bg-amber-50 text-amber-700 ring-amber-200',        dot: 'bg-amber-400'   },
 };
 
