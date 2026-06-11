@@ -254,7 +254,7 @@ function TransactionCard({ tx }) {
 
 // ── Filter Panel ──────────────────────────────────────────────────────────────
 
-const STATUS_OPTIONS = ['SUCCEEDED', 'PENDING', 'FAILED', 'CANCELLED'];
+const STATUS_OPTIONS = ['SUCCEEDED', 'PENDING', 'FAILED', 'EXPIRED'];
 
 function FilterPanel({ filters, onChange, onReset }) {
   return (
