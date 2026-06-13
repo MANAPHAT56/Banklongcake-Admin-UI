@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Loader2, Plus, RefreshCw } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import {
   createRegistrationCode,
-  deleteRegistrationCode,
   fetchRegistrationCodes,
 } from '../api/adminApi';
 
@@ -54,6 +53,7 @@ function Pagination({ page, totalPages, totalItems, perPage, onChange }) {
     </div>
   );
 }
+
 const STATUS_LABEL = {
   ACTIVE: 'ใช้งานได้',
   USED: 'ใช้งานแล้ว',
@@ -86,8 +86,6 @@ export default function RegistrationCodesPage() {
     try {
       setLoading(true);
       setError('');
-      // fetchRegistrationCodes should accept { status, page, limit }
-      // and return { data, meta: { total, page, totalPages } }
       const res = await fetchRegistrationCodes({ status, page: targetPage, limit: PAGE_LIMIT });
       setCodes(res.data ?? res);
       if (res.meta) setMeta(res.meta);
@@ -98,7 +96,6 @@ export default function RegistrationCodesPage() {
     }
   }, [status, page]);
 
-  // Reset to page 1 when filter changes
   useEffect(() => {
     setPage(1);
   }, [status]);
@@ -115,22 +112,6 @@ export default function RegistrationCodesPage() {
       await load(page);
     } catch (err) {
       setError(err.message || 'สร้างโค้ดไม่สำเร็จ');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function removeCode(id) {
-    try {
-      setBusy(true);
-      setError('');
-      await deleteRegistrationCode(id);
-      // If we deleted the last item on this page, go back one page
-      const newPage = codes.length === 1 && page > 1 ? page - 1 : page;
-      setPage(newPage);
-      await load(newPage);
-    } catch (err) {
-      setError(err.message || 'ลบโค้ดไม่สำเร็จ');
     } finally {
       setBusy(false);
     }
@@ -156,10 +137,6 @@ export default function RegistrationCodesPage() {
         </div>
       </header>
 
-      {/*
-        pb-20 ensures content clears the fixed bottom nav bar on mobile (~56px + safe area).
-        sm:pb-6 restores normal padding on larger screens where the bottom nav is hidden.
-      */}
       <main className="mx-auto max-w-7xl space-y-5 p-4 pb-20 sm:p-6 sm:pb-6">
         {/* Status filter pills */}
         <div className="flex flex-wrap gap-2">
@@ -193,50 +170,36 @@ export default function RegistrationCodesPage() {
           ) : codes.length === 0 ? (
             <div className="p-10 text-center text-sm font-semibold text-cb-ink-soft">ยังไม่มีโค้ด</div>
           ) : (
-            <>
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-cb-bg-soft text-left text-xs uppercase tracking-wide text-cb-ink-soft">
-                    <tr>
-                      <th className="px-4 py-3">Code</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Expire At</th>
-                      <th className="px-4 py-3">Created At</th>
-                      <th className="px-4 py-3 text-right">Action</th>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="bg-cb-bg-soft text-left text-xs uppercase tracking-wide text-cb-ink-soft">
+                  <tr>
+                    <th className="px-4 py-3">Code</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Expire At</th>
+                    <th className="px-4 py-3">Created At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-cb-secondary/50">
+                  {codes.map((code) => (
+                    <tr key={code.id}>
+                      <td className="px-4 py-4 font-mono text-base font-black text-cb-ink">{code.code}</td>
+                      <td className="px-4 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${
+                            STATUS_TONE[code.status] ?? STATUS_TONE.ACTIVE
+                          }`}
+                        >
+                          {STATUS_LABEL[code.status] ?? code.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-cb-ink-soft">{formatDate(code.expires_at)}</td>
+                      <td className="px-4 py-4 text-cb-ink-soft">{formatDate(code.created_at)}</td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-cb-secondary/50">
-                    {codes.map((code) => (
-                      <tr key={code.id}>
-                        <td className="px-4 py-4 font-mono text-base font-black text-cb-ink">{code.code}</td>
-                        <td className="px-4 py-4">
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${
-                              STATUS_TONE[code.status] ?? STATUS_TONE.ACTIVE
-                            }`}
-                          >
-                            {STATUS_LABEL[code.status] ?? code.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-cb-ink-soft">{formatDate(code.expires_at)}</td>
-                        <td className="px-4 py-4 text-cb-ink-soft">{formatDate(code.created_at)}</td>
-                        <td className="px-4 py-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() => removeCode(code.id)}
-                            disabled={busy || code.status === 'USED'}
-                            className="rounded-xl border border-red-200 px-3 py-2 text-red-700 hover:bg-red-50 disabled:opacity-40"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-            </>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
