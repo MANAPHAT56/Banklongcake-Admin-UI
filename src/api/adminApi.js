@@ -181,11 +181,12 @@ export function deleteRegistrationCode(id) {
   });
 }
 
-export function fetchRegistrationRequests(status = '') {
+export function fetchRegistrationCodes({ status = '', page = 1, limit = 20 } = {}) {
   const params = new URLSearchParams();
   if (status && status !== 'ALL') params.set('status', status);
-  return apiFetch(`/api/admin/registration-requests${params.toString() ? `?${params.toString()}` : ''}`)
-    .then((data) => data.data ?? []);
+  params.set('page', page);
+  params.set('limit', limit);
+  return apiFetch(`/api/admin/registration-codes?${params.toString()}`);
 }
 
 export function approveRegistrationRequest(id) {
