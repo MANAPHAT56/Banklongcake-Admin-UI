@@ -185,7 +185,7 @@ export default function RegistrationRequestsPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
+      <main className="mx-auto max-w-7xl space-y-5 p-4 pb-24 sm:p-6 sm:pb-6 md:pb-6">
         {/* ── Filter tabs ── */}
         <div className="flex flex-wrap gap-2">
           {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map((value) => (
