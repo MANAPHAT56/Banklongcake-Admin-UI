@@ -280,118 +280,163 @@ export default function MachineListPage() {
       <section className="border-b border-cb-secondary/60 bg-white/85 px-4 py-4 backdrop-blur sm:px-6">
         <div className="mx-auto max-w-7xl space-y-3">
 
-          {/* Row 1 — Search (full width) */}
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-cb-ink-faint"
-              size={16}
-            />
-            <input
-              value={filters.search}
-              onChange={(e) => updateFilter('search', e.target.value)}
-              placeholder="ค้นหาชื่อ, ที่ตั้ง, จังหวัด, เฟิร์มแวร์, carrier..."
-              className="w-full rounded-xl border-2 border-cb-secondary bg-white py-2.5 pl-10 pr-4 text-sm text-cb-ink placeholder:text-cb-ink-faint focus:border-cb-primary-deep focus:outline-none transition-colors"
-            />
-          </div>
-
-          {/* Row 2 — Filters */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* icon label */}
-            <span className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-cb-ink-faint lg:flex">
-              <SlidersHorizontal size={13} />
-              ตัวกรอง
-            </span>
-
-            <select
-              value={filters.province}
-              onChange={(e) => updateFilter('province', e.target.value)}
-              className={SELECT_CLS}
-            >
-              <option value="">ทุกจังหวัด</option>
-              {THAI_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
-
-            <select
-              value={filters.status}
-              onChange={(e) => updateFilter('status', e.target.value)}
-              className={SELECT_CLS}
-            >
-              <option value="">สถานะบริการ</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="INACTIVE">INACTIVE</option>
-              <option value="MAINTENANCE">MAINTENANCE</option>
-            </select>
-
-            <select
-              value={filters.connectionStatus}
-              onChange={(e) => updateFilter('connectionStatus', e.target.value)}
-              className={SELECT_CLS}
-            >
-              <option value="">การเชื่อมต่อ</option>
-              <option value="ONLINE">ONLINE</option>
-              <option value="STALE">STALE</option>
-              <option value="OFFLINE">OFFLINE</option>
-            </select>
-
-            <select
-              value={filters.registrationStatus}
-              onChange={(e) => updateFilter('registrationStatus', e.target.value)}
-              className={SELECT_CLS}
-            >
-              <option value="">การลงทะเบียน</option>
-              <option value="REGISTERED">ลงทะเบียนแล้ว</option>
-              <option value="UNREGISTERED">ยังไม่ลงทะเบียน</option>
-            </select>
-
-            {/* divider */}
-            <div className="hidden h-6 w-px bg-cb-secondary/60 sm:block" />
-
-            <select
-              value={filters.sortBy}
-              onChange={(e) => updateFilter('sortBy', e.target.value)}
-              className={SELECT_CLS}
-            >
-              <option value="created_at">เรียงตาม: วันที่สร้าง</option>
-              <option value="name">ชื่อ</option>
-              <option value="province">จังหวัด</option>
-              <option value="connection_status">การเชื่อมต่อ</option>
-              <option value="sales_count">ยอดขาย</option>
-              <option value="total_revenue">รายได้</option>
-              <option value="last_seen_at">เห็นล่าสุด</option>
-            </select>
-
-            <select
-              value={filters.sortOrder}
-              onChange={(e) => updateFilter('sortOrder', e.target.value)}
-              className={SELECT_CLS}
-            >
-              <option value="desc">มากไปน้อย</option>
-              <option value="asc">น้อยไปมาก</option>
-            </select>
-
-            <select
-              value={limit}
-              onChange={(e) => { setPage(1); setLimit(Number(e.target.value)); }}
-              className={SELECT_CLS}
-            >
-              {[6, 12, 24, 48].map((v) => (
-                <option key={v} value={v}>{v} / หน้า</option>
-              ))}
-            </select>
-
-            {/* divider */}
-            <div className="hidden h-6 w-px bg-cb-secondary/60 sm:block" />
-
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-cb-secondary bg-white px-3 py-2.5 text-sm text-cb-ink hover:bg-cb-bg-soft transition-colors select-none">
-              <input
-                type="checkbox"
-                checked={filters.include_deleted}
-                onChange={(e) => updateFilter('include_deleted', e.target.checked)}
-                className="accent-cb-primary-deep"
+          {/* ── MOBILE (< md) ── */}
+          <div className="flex flex-col gap-3 md:hidden">
+            {/* Search */}
+            <label className="relative block">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cb-ink-faint"
+                size={16}
               />
-              รวมที่ถูกลบ
+              <input
+                value={filters.search}
+                onChange={(e) => updateFilter('search', e.target.value)}
+                placeholder="ค้นหาชื่อ, จังหวัด, firmware…"
+                className="w-full rounded-xl border-2 border-cb-secondary bg-white py-2.5 pl-10 pr-3 text-sm text-cb-ink placeholder:text-cb-ink-faint focus:border-cb-primary-deep focus:outline-none"
+              />
             </label>
+
+            {/* Filter group — 2 col grid */}
+            <div className="grid grid-cols-2 gap-2">
+              <select value={filters.province} onChange={(e) => updateFilter('province', e.target.value)} className={SELECT_CLS}>
+                <option value="">ทุกจังหวัด</option>
+                {THAI_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+              <select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)} className={SELECT_CLS}>
+                <option value="">สถานะบริการ</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+                <option value="MAINTENANCE">MAINTENANCE</option>
+              </select>
+              <select value={filters.connectionStatus} onChange={(e) => updateFilter('connectionStatus', e.target.value)} className={SELECT_CLS}>
+                <option value="">การเชื่อมต่อ</option>
+                <option value="ONLINE">ONLINE</option>
+                <option value="STALE">STALE</option>
+                <option value="OFFLINE">OFFLINE</option>
+              </select>
+              <select value={filters.registrationStatus} onChange={(e) => updateFilter('registrationStatus', e.target.value)} className={SELECT_CLS}>
+                <option value="">การลงทะเบียน</option>
+                <option value="REGISTERED">ลงทะเบียนแล้ว</option>
+                <option value="UNREGISTERED">ยังไม่ลงทะเบียน</option>
+              </select>
+            </div>
+
+            {/* Sort group */}
+            <div className="grid grid-cols-[1fr_110px] gap-2 border-t border-cb-secondary/50 pt-3">
+              <select value={filters.sortBy} onChange={(e) => updateFilter('sortBy', e.target.value)} className={SELECT_CLS}>
+                <option value="created_at">เรียงตาม: วันที่สร้าง</option>
+                <option value="name">ชื่อ</option>
+                <option value="province">จังหวัด</option>
+                <option value="connection_status">การเชื่อมต่อ</option>
+                <option value="sales_count">ยอดขาย</option>
+                <option value="total_revenue">รายได้</option>
+                <option value="last_seen_at">เห็นล่าสุด</option>
+              </select>
+              <select value={filters.sortOrder} onChange={(e) => updateFilter('sortOrder', e.target.value)} className={SELECT_CLS}>
+                <option value="desc">มาก→น้อย</option>
+                <option value="asc">น้อย→มาก</option>
+              </select>
+            </div>
+
+            {/* Prefs row */}
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-cb-secondary bg-white px-3 py-2.5 text-sm text-cb-ink hover:bg-cb-bg-soft transition-colors select-none">
+                <input
+                  type="checkbox"
+                  checked={filters.include_deleted}
+                  onChange={(e) => updateFilter('include_deleted', e.target.checked)}
+                  className="accent-cb-primary-deep"
+                />
+                รวมที่ถูกลบ
+              </label>
+              <select
+                value={limit}
+                onChange={(e) => { setPage(1); setLimit(Number(e.target.value)); }}
+                className={SELECT_CLS}
+              >
+                {[6, 12, 24, 48].map((v) => <option key={v} value={v}>{v}/หน้า</option>)}
+              </select>
+            </div>
           </div>
+
+          {/* ── DESKTOP (≥ md) ── */}
+          <div className="hidden md:block space-y-3">
+            {/* Row 1 — Search */}
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-cb-ink-faint"
+                size={16}
+              />
+              <input
+                value={filters.search}
+                onChange={(e) => updateFilter('search', e.target.value)}
+                placeholder="ค้นหาชื่อ, ที่ตั้ง, จังหวัด, เฟิร์มแวร์, carrier..."
+                className="w-full rounded-xl border-2 border-cb-secondary bg-white py-2.5 pl-10 pr-4 text-sm text-cb-ink placeholder:text-cb-ink-faint focus:border-cb-primary-deep focus:outline-none transition-colors"
+              />
+            </div>
+
+            {/* Row 2 — Filters */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-cb-ink-faint lg:flex">
+                <SlidersHorizontal size={13} />
+                ตัวกรอง
+              </span>
+
+              <select value={filters.province} onChange={(e) => updateFilter('province', e.target.value)} className={SELECT_CLS}>
+                <option value="">ทุกจังหวัด</option>
+                {THAI_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+              <select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)} className={SELECT_CLS}>
+                <option value="">สถานะบริการ</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+                <option value="MAINTENANCE">MAINTENANCE</option>
+              </select>
+              <select value={filters.connectionStatus} onChange={(e) => updateFilter('connectionStatus', e.target.value)} className={SELECT_CLS}>
+                <option value="">การเชื่อมต่อ</option>
+                <option value="ONLINE">ONLINE</option>
+                <option value="STALE">STALE</option>
+                <option value="OFFLINE">OFFLINE</option>
+              </select>
+              <select value={filters.registrationStatus} onChange={(e) => updateFilter('registrationStatus', e.target.value)} className={SELECT_CLS}>
+                <option value="">การลงทะเบียน</option>
+                <option value="REGISTERED">ลงทะเบียนแล้ว</option>
+                <option value="UNREGISTERED">ยังไม่ลงทะเบียน</option>
+              </select>
+
+              <div className="hidden h-6 w-px bg-cb-secondary/60 sm:block" />
+
+              <select value={filters.sortBy} onChange={(e) => updateFilter('sortBy', e.target.value)} className={SELECT_CLS}>
+                <option value="created_at">เรียงตาม: วันที่สร้าง</option>
+                <option value="name">ชื่อ</option>
+                <option value="province">จังหวัด</option>
+                <option value="connection_status">การเชื่อมต่อ</option>
+                <option value="sales_count">ยอดขาย</option>
+                <option value="total_revenue">รายได้</option>
+                <option value="last_seen_at">เห็นล่าสุด</option>
+              </select>
+              <select value={filters.sortOrder} onChange={(e) => updateFilter('sortOrder', e.target.value)} className={SELECT_CLS}>
+                <option value="desc">มากไปน้อย</option>
+                <option value="asc">น้อยไปมาก</option>
+              </select>
+              <select value={limit} onChange={(e) => { setPage(1); setLimit(Number(e.target.value)); }} className={SELECT_CLS}>
+                {[6, 12, 24, 48].map((v) => <option key={v} value={v}>{v} / หน้า</option>)}
+              </select>
+
+              <div className="hidden h-6 w-px bg-cb-secondary/60 sm:block" />
+
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-cb-secondary bg-white px-3 py-2.5 text-sm text-cb-ink hover:bg-cb-bg-soft transition-colors select-none">
+                <input
+                  type="checkbox"
+                  checked={filters.include_deleted}
+                  onChange={(e) => updateFilter('include_deleted', e.target.checked)}
+                  className="accent-cb-primary-deep"
+                />
+                รวมที่ถูกลบ
+              </label>
+            </div>
+          </div>
+
         </div>
       </section>
 
