@@ -54,12 +54,6 @@ function Pagination({ page, totalPages, totalItems, perPage, onChange }) {
     </div>
   );
 }
-import {
-  createRegistrationCode,
-  deleteRegistrationCode,
-  fetchRegistrationCodes,
-} from '../api/adminApi';
-
 const STATUS_LABEL = {
   ACTIVE: 'ใช้งานได้',
   USED: 'ใช้งานแล้ว',
