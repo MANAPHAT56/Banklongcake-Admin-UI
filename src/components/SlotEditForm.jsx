@@ -349,7 +349,9 @@ export default function SlotEditForm({ machineUuid, slot, onSaved }) {
             uploading={uploading}
             error={uploadError}
           />
-
+{/* เพิ่มตรงนี้ */}
+<p className="mt-1 text-xs text-red-500 font-medium">⚠️ แนะนำรูปภาพขนาด 800 × 800 พิกเซล (1:1) เพื่อผลลัพธ์ที่ดีที่สุด</p>
+<p className="mt-0.5 text-xs text-cb-ink-faint">หรือใส่ URL รูปภาพด้านล่าง</p>
           <div>
             <label className="mb-1 block text-sm font-medium text-cb-ink">Image URL</label>
             <input
