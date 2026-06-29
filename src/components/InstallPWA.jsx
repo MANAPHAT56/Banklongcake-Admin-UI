@@ -7,13 +7,19 @@ const InstallPWA = () => {
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
-    const handler = e => {
+    const handlePrompt = e => {
       e.preventDefault();
       setSupportsPWA(true);
       setPromptInstall(e);
     };
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+
+    if (window.deferredPrompt) {
+      setSupportsPWA(true);
+      setPromptInstall(window.deferredPrompt);
+    }
+
+    window.addEventListener("beforeinstallprompt", handlePrompt);
+    return () => window.removeEventListener("beforeinstallprompt", handlePrompt);
   }, []);
 
   const onClick = evt => {
