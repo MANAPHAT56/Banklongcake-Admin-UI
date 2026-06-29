@@ -221,12 +221,14 @@ const LoginForm = memo(({ loginForm, setLoginForm, showPw, setShowPw, alerts, lo
       <div className="auth-divider">หรือ</div>
       
       {/* ✅ Google Login Button */}
-      <div className="auth-google-wrap">
+      <div className="auth-google-wrap" style={{ width: '100%', overflow: 'hidden' }}>
         <GoogleLogin
           onSuccess={onGoogleLogin}
           onError={() => console.log('Google Login Failed')}
           theme="filled_black" // เข้ากับธีม Dark
           shape="pill"
+          ux_mode="popup"
+          use_fedcm_for_prompt={true}
         />
       </div>
 
@@ -309,13 +311,15 @@ const RegisterForm = memo(({ registerForm, setRegisterForm, showPw, setShowPw, a
       <div className="auth-divider">หรือ</div>
 
       {/* ✅ Google Login Button (ใช้สำหรับสมัครง่ายๆ) */}
-      <div className="auth-google-wrap">
+      <div className="auth-google-wrap" style={{ width: '100%', overflow: 'hidden' }}>
         <GoogleLogin
           onSuccess={onGoogleLogin}
           onError={() => console.log('Google Login Failed')}
           theme="filled_black"
           shape="pill"
           text="signup_with"
+          ux_mode="popup"
+          use_fedcm_for_prompt={true}
         />
       </div>
 
