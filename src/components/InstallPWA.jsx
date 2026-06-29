@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 const InstallPWA = () => {
   const [supportsPWA, setSupportsPWA] = useState(false);
@@ -40,8 +40,8 @@ const InstallPWA = () => {
     <div className="fixed top-4 left-4 right-4 z-[100] flex justify-center pointer-events-none">
       <div className="w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl rounded-2xl p-4 flex items-center justify-between gap-4 pointer-events-auto transition-transform animate-in slide-in-from-top-10 duration-500">
         <div className="flex items-center gap-3">
-          <div className="bg-amber-100 dark:bg-amber-900/30 p-2 rounded-xl text-amber-600 dark:text-amber-400">
-            <Download className="w-6 h-6" />
+          <div className="w-12 h-12 shrink-0 bg-white rounded-xl shadow-sm border border-zinc-100 dark:border-zinc-800 overflow-hidden flex items-center justify-center p-1">
+            <img src="/logo.png" alt="App Logo" className="w-full h-full object-contain rounded-lg" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">ติดตั้งแอปลงเครื่อง</h3>
