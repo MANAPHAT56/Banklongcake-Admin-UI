@@ -352,11 +352,7 @@ const UserProfile = memo(({ currentUser, onLogout, onNavigate, onNavigateAdmin }
       <button className="auth-nav-btn" onClick={onNavigate}>
         <Cake size={14} />หน้าจัดการ<ChevronRight size={13} />
       </button>
-      {currentUser?.role?.toLowerCase() === 'admin' && (
-        <button className="auth-nav-btn" onClick={onNavigateAdmin}>
-          <Shield size={14} />Admin<ChevronRight size={13} />
-        </button>
-      )}
+
     </div>
   </>
 ));
