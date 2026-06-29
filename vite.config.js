@@ -15,8 +15,8 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         manifest: {
-          name: 'Banklongcake-Management',
-          short_name: 'Banklongcake-Management',
+          name: 'บ้านกล่องเค้ก-Management',
+          short_name: 'บ้านกล่องเค้ก-Mgmt',
           theme_color: '#ffffff',
           icons: [
             {

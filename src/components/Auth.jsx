@@ -491,10 +491,7 @@ export default function AuthSystem() {
 
           <div className="auth-header">
             <div className="auth-logo">
-              <div className="auth-logo-icon" style={{ padding: 0, overflow: 'hidden' }}>
-                <img src="/logo-v1.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              </div>
-              <span className="auth-logo-text">Banklongcake-Management</span>
+              <span className="auth-logo-text" style={{ fontSize: '1.5rem' }}>บ้านกล่องเค้ก-Management</span>
             </div>
             <div className="auth-title">
               {isProfile ? 'ยินดีต้อนรับ' : currentView === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}
