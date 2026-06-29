@@ -338,8 +338,8 @@ const UserProfile = memo(({ currentUser, onLogout, onNavigate, onNavigateAdmin }
         {currentUser?.email?.[0]?.toUpperCase() ?? <User size={28} />}
       </div>
       <div className="auth-profile-email">{currentUser?.email}</div>
-      <div className={`auth-role-badge ${currentUser?.role === 'admin' ? 'auth-role-admin' : 'auth-role-user'}`}>
-        {currentUser?.role === 'admin' ? <Shield size={10} /> : <User size={10} />}
+      <div className={`auth-role-badge ${currentUser?.role?.toLowerCase() === 'admin' ? 'auth-role-admin' : 'auth-role-user'}`}>
+        {currentUser?.role?.toLowerCase() === 'admin' ? <Shield size={10} /> : <User size={10} />}
         {currentUser?.role}
       </div>
     </div>
@@ -352,7 +352,7 @@ const UserProfile = memo(({ currentUser, onLogout, onNavigate, onNavigateAdmin }
       <button className="auth-nav-btn" onClick={onNavigate}>
         <Cake size={14} />หน้าจัดการ<ChevronRight size={13} />
       </button>
-      {currentUser?.role === 'admin' && (
+      {currentUser?.role?.toLowerCase() === 'admin' && (
         <button className="auth-nav-btn" onClick={onNavigateAdmin}>
           <Shield size={14} />Admin<ChevronRight size={13} />
         </button>

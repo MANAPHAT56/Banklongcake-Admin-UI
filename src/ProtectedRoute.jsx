@@ -59,7 +59,7 @@ export const ProtectedRoute = ({ children }) => {
 
   if (loading) return <KawaiiLoader />;
   if (!user)   return <Navigate to="/login" replace />;
-  if (user.role !== 'admin') return <AccessDenied onLogout={logout} />;
+  if (user.role?.toLowerCase() !== 'admin') return <AccessDenied onLogout={logout} />;
 
   return children;
 };
