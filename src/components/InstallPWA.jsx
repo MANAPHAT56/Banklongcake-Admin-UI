@@ -47,7 +47,7 @@ const InstallPWA = () => {
       <div className="w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl rounded-2xl p-4 flex items-center justify-between gap-4 pointer-events-auto transition-transform animate-in slide-in-from-top-10 duration-500">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 shrink-0 bg-white rounded-xl shadow-sm border border-zinc-100 dark:border-zinc-800 overflow-hidden flex items-center justify-center p-1">
-            <img src="/logo.png" alt="App Logo" className="w-full h-full object-contain rounded-lg" />
+            <img src="/logo-v1.png" alt="App Logo" className="w-full h-full object-contain rounded-lg" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">ติดตั้งแอปลงเครื่อง</h3>

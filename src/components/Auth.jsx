@@ -491,7 +491,9 @@ export default function AuthSystem() {
 
           <div className="auth-header">
             <div className="auth-logo">
-              <div className="auth-logo-icon"><Cake size={26} color="#fff" /></div>
+              <div className="auth-logo-icon" style={{ padding: 0, overflow: 'hidden' }}>
+                <img src="/logo-v1.png" alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
               <span className="auth-logo-text">บ้านกล่องเค้ก Manager</span>
             </div>
             <div className="auth-title">
