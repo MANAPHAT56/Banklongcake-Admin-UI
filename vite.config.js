@@ -15,8 +15,8 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         manifest: {
-          name: 'Cakebin Admin Dashboard',
-          short_name: 'Cakebin Admin',
+          name: 'Banklongcake-Management',
+          short_name: 'Banklongcake-Management',
           theme_color: '#ffffff',
           icons: [
             {

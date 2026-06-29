@@ -67,10 +67,7 @@ function Brand() {
       </motion.div>
         <div className="leading-tight">
         <p className="font-display text-base font-extrabold text-cb-ink">
-          บ้านกล่อง<span className="cb-gradient-text">เค้ก</span>
-        </p>
-        <p className="hidden text-[10px] font-semibold uppercase tracking-wider text-cb-ink-faint sm:block">
-          Admin Studio
+          Banklongcake<span className="cb-gradient-text">-Management</span>
         </p>
       </div>
     </div>
