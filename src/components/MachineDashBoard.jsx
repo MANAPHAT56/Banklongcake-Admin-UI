@@ -24,7 +24,6 @@ const OPERATIONAL_STYLE = {
   IDLE:            'bg-cb-bg-soft text-cb-ink-soft border-slate-200',
   PAYMENT_PENDING: 'bg-blue-50 text-blue-700 border-blue-200',
   DISPENSING:      'bg-indigo-50 text-cb-primary-deep border-indigo-200',
-  DOOR_OPEN:       'bg-orange-50 text-orange-700 border-orange-200',
   ERROR:           'bg-red-50 text-red-700 border-red-200',
 };
 
