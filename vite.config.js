@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         manifest: {
           name: 'บ้านกล่องเค้ก-Management',
-          short_name: 'บ้านกล่องเค้ก-Mgmt',
+          short_name: 'บ้านกล่องเค้กMgt',
           theme_color: '#ffffff',
           icons: [
             {
