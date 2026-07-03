@@ -6,7 +6,7 @@ import { Loader, Eye, EyeOff, Mail, Lock, Shield, User, LogOut, LayoutDashboard,
 import { apiFetch } from '../api/adminApi';
 import { useNotif } from '../NotifContext';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import logoImg from '../assets/logo.png';
+import logoImg from '../assets/logo-v1.png';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
