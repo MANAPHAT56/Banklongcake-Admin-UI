@@ -6,7 +6,7 @@ import { Loader, Eye, EyeOff, Mail, Lock, Shield, User, LogOut, LayoutDashboard,
 import { apiFetch } from '../api/adminApi';
 import { useNotif } from '../NotifContext';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
-import logoImg from '../assets/logo-v1.png';
+import logoImg from '../assets/logo.png';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -74,6 +74,7 @@ const styles = `
   }
   .ed-mark img {
     width: 100%; height: 100%; object-fit: contain;
+    border-radius: 22px;
     filter: drop-shadow(0 6px 14px rgba(224,105,138,.35));
   }
   .ed-title {
@@ -547,7 +548,7 @@ export default function AuthSystem() {
             {isProfile
               ? 'ยินดีต้อนรับกลับมา คุณเข้าสู่ระบบเรียบร้อยแล้ว'
               : currentView === 'login'
-                ? 'ยินดีต้อนรับกลับมาสู่สุนทรียภาพแห่งรสสัมผัส จัดการรายการขนมหวานของคุณได้ที่นี่'
+                ? 'ยินดีต้อนรับกลับมาสู่ระบบจัดการบ้านกล่องเค้ก จัดการรายการขนมหวานของคุณได้ที่นี่'
                 : 'สร้างบัญชีเพื่อเริ่มต้นจัดการตู้เค้กของคุณ'}
           </p>
         </header>
