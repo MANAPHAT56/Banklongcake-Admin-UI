@@ -449,7 +449,7 @@ const UserProfile = memo(({ currentUser, onLogout, onNavigate, onNavigateAdmin }
         </button>
       </div>
 
-      <button className="ed-return" onClick={onNavigate}>← กลับหน้าหลัก</button>
+     
     </div>
   );
 });
