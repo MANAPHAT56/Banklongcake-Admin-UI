@@ -306,7 +306,7 @@ const LoginForm = memo(({
       <div className="ed-field">
         <div className="ed-label-row">
           <label className="ed-label">Password</label>
-          <button type="button" className="ed-forgot">ลืมรหัสผ่าน?</button>
+          {/* <button type="button" className="ed-forgot">ลืมรหัสผ่าน?</button> */}
         </div>
         <div className="ed-input-wrap">
           <Lock className="ed-input-icon" />
