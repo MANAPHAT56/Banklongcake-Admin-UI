@@ -6,6 +6,7 @@ import { Loader, Eye, EyeOff, Mail, Lock, Shield, User, LogOut, LayoutDashboard,
 import { apiFetch } from '../api/adminApi';
 import { useNotif } from '../NotifContext';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+import logoImg from '../assets/logo-v1.png';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -68,9 +69,12 @@ const styles = `
   .ed-header { text-align: center; margin-bottom: 32px; position: relative; }
   .ed-mark {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 56px; height: 56px; border-radius: 50%;
-    background: var(--blush-soft); color: var(--blush);
-    margin-bottom: 20px;
+    width: 92px; height: 92px;
+    margin-bottom: 14px;
+  }
+  .ed-mark img {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(224,105,138,.35));
   }
   .ed-title {
     font-family: 'Cormorant Garamond', serif;
@@ -536,16 +540,7 @@ export default function AuthSystem() {
       <div className="ed-card">
         <header className="ed-header">
           <div className="ed-mark">
-            {/* wheat / pastry mark */}
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 22V8" />
-              <path d="M12 8c-2 0-4-1.5-4-4 2 0 4 1.5 4 4z" />
-              <path d="M12 8c2 0 4-1.5 4-4-2 0-4 1.5-4 4z" />
-              <path d="M12 14c-2 0-4-1.5-4-4 2 0 4 1.5 4 4z" />
-              <path d="M12 14c2 0 4-1.5 4-4-2 0-4 1.5-4 4z" />
-              <path d="M12 20c-2 0-4-1.5-4-4 2 0 4 1.5 4 4z" />
-              <path d="M12 20c2 0 4-1.5 4-4-2 0-4 1.5-4 4z" />
-            </svg>
+            <img src={logoImg} alt="บ้านกล่องเค้ก" />
           </div>
           <h1 className="ed-title">บ้านกล่องเค้ก</h1>
           <p className="ed-subtitle">
