@@ -263,8 +263,14 @@ const LoginForm = memo(({
     const ref = currentlyFocusedField === 'email' ? emailRef : pwRef;
     if (ref.current) {
       ref.current.focus();
-      const l = ref.current.value.length;
-      ref.current.setSelectionRange(l, l);
+      // setSelectionRange isn't supported on type="email"/"password" in some
+      // browsers (Safari throws InvalidStateError) — guard it defensively.
+      try {
+        const l = ref.current.value.length;
+        ref.current.setSelectionRange(l, l);
+      } catch (err) {
+        // no-op: cursor position isn't critical, just focus is enough
+      }
     }
     hasFocused.current = true;
   }, []);
