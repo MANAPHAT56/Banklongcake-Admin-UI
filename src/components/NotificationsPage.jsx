@@ -442,7 +442,7 @@ function Pagination({ page, totalPages, totalItems, perPage, onChange }) {
   });
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-8 pb-20">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-8">
       <p className="text-sm text-cb-ink-soft">
         {totalItems != null ? (
           <>
