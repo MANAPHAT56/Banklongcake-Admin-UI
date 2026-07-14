@@ -48,6 +48,7 @@ export default function MachineDashboard({ embedded = false }) {
 
   const [liveConnection, setLiveConnection] = useState(null);
   const [liveOperational, setLiveOperational] = useState(null);
+  const [copiedUuid, setCopiedUuid] = useState(false);
 
   const load = useCallback(async (isRefresh = false) => {
     try {
@@ -100,6 +101,31 @@ export default function MachineDashboard({ embedded = false }) {
 
   const handleToggleStatusClick = () => setShowStatusModal(true);
 
+  const handleCopyUuid = async () => {
+    if (!machineUuid) return;
+    try {
+      await navigator.clipboard.writeText(machineUuid);
+      setCopiedUuid(true);
+      setTimeout(() => setCopiedUuid(false), 2000);
+    } catch (err) {
+      // fallback for browsers without clipboard API permission
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = machineUuid;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        setCopiedUuid(true);
+        setTimeout(() => setCopiedUuid(false), 2000);
+      } catch (fallbackErr) {
+        alert('คัดลอกไม่สำเร็จ');
+      }
+    }
+  };
+
   const confirmToggleStatus = async () => {
     if (!selectedNewStatus) return;
     setShowStatusModal(false);
@@ -137,12 +163,42 @@ export default function MachineDashboard({ embedded = false }) {
   const connectionStatus  = liveConnection  ?? data?.machine?.connection_status  ?? 'OFFLINE';
   const operationalState  = liveOperational ?? data?.machine?.operational_state  ?? 'IDLE';
 
+  // ปุ่มคัดลอก UUID ของเครื่อง — ใช้ซ้ำได้ทั้งใน header ปกติ และโหมด embedded
+  const CopyUuidButton = ({ className = '' }) => (
+    <button
+      type="button"
+      onClick={handleCopyUuid}
+      title={machineUuid ? `คัดลอก UUID: ${machineUuid}` : 'คัดลอก UUID'}
+      disabled={!machineUuid}
+      className={`inline-flex items-center gap-1.5 rounded-lg border border-cb-secondary/60 bg-white/85 backdrop-blur px-2.5 py-1.5 text-xs font-medium text-cb-ink-soft hover:bg-cb-bg-soft transition disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
+    >
+      {copiedUuid ? (
+        <>
+          <span>✅</span>
+          <span>คัดลอกแล้ว</span>
+        </>
+      ) : (
+        <>
+          <span>📋</span>
+          <span className="font-mono">
+            {machineUuid ? `${machineUuid.slice(0, 8)}…` : '—'}
+          </span>
+        </>
+      )}
+    </button>
+  );
+
   return (
     <div className={embedded ? "" : "min-h-screen cb-page-bg"}>
       {!embedded && <Navbar />}
 
       {/* Header สำหรับหน้าปกติ (ไม่แสดงเมื่อ embedded) */}
-      {!embedded && <header className="border-b border-cb-secondary/60 bg-white/85 backdrop-blur px-6 py-5">
+      {!embedded && <header className="relative border-b border-cb-secondary/60 bg-white/85 backdrop-blur px-6 py-5">
+        {/* ปุ่มคัดลอก UUID มุมขวาบนของการ์ด header */}
+        <div className="absolute right-4 top-4">
+          <CopyUuidButton />
+        </div>
+
         <button
           type="button"
           onClick={() => navigate('/machines')}
@@ -264,7 +320,8 @@ export default function MachineDashboard({ embedded = false }) {
 
           {/* ส่วนนี้จะแสดงปุ่มจัดการสินค้า เมื่อแสดงผลแบบฝังในแท็บ */}
           {embedded && !loading && !error && (
-            <div className="flex justify-end mb-2">
+            <div className="flex justify-between items-center mb-2 gap-2">
+              <CopyUuidButton />
               <button
                 type="button"
                 onClick={() => setManagingSlots((v) => !v)}
