@@ -101,7 +101,7 @@ export default function MachineCard({ machine, liveStatus, onView, onEdit, onDel
             ) : (
               <>
                 <Copy size={12} />
-                <span className="font-mono">{machineUuid ? `${machineUuid.slice(0, 8)}…` : '—'}</span>
+                <span>คัดลอกไอดี</span>
               </>
             )}
           </button>
