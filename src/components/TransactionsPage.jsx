@@ -516,6 +516,7 @@ export default function TransactionsPage() {
   const [transactions, setTransactions] = useState([]);
   const [pagination, setPagination]     = useState(null);
   const [summary, setSummary]           = useState(null);
+  const [salesSummary, setSalesSummary] = useState(null); // ยอดขาย: นับเฉพาะรายการที่สำเร็จ
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState(null);
   const [page, setPage]                 = useState(1);
@@ -528,7 +529,7 @@ export default function TransactionsPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
 
-  const totalAmount    = summary?.total_amount ?? 0;
+  const totalAmount    = salesSummary?.total_amount ?? 0;
   const completedCount = summary?.completed_count ?? 0;
   const pendingCount   = summary?.pending_count ?? 0;
 
@@ -547,6 +548,21 @@ export default function TransactionsPage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [page, limit, filtersKey]);
+
+  // ยอดขายต้องนับเฉพาะ transaction ที่ "สำเร็จ" (SUCCEEDED) เท่านั้น
+  // ไม่ว่าผู้ใช้จะเลือกกรองสถานะอื่นอยู่หรือไม่ก็ตาม ยอดนี้จะยึดตามตัวกรองอื่นๆ (ตู้/วันที่/ราคา/ช่อง)
+  // แต่บังคับสถานะเป็น SUCCEEDED เสมอ แล้วดึงยอดรวมจาก summary ของผลลัพธ์นั้น
+  const revenueFiltersKey = useMemo(() => {
+    const { paymentStatus, ...rest } = filters;
+    return JSON.stringify(rest);
+  }, [filters]);
+
+  useEffect(() => {
+    const baseFilters = JSON.parse(revenueFiltersKey);
+    getTransactions(1, 1, { ...baseFilters, paymentStatus: 'SUCCEEDED' })
+      .then((result) => setSalesSummary(result.summary ?? null))
+      .catch(() => setSalesSummary(null));
+  }, [revenueFiltersKey]);
 
   function handleFilterChange(key, value) {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -620,7 +636,15 @@ export default function TransactionsPage() {
         </section>
       )}
 
-      <main className="mx-auto max-w-6xl p-4 sm:p-6 space-y-4" id="main-content">
+      {/*
+        pb-28 (มือถือ) / sm:pb-8 (จอใหญ่): เผื่อพื้นที่ด้านล่างให้พ้น bottom tab bar ที่ fixed อยู่บนมือถือ
+        เดิมพื้นที่เผื่อนี้ผูกอยู่กับ Pagination เท่านั้น พอมีรายการน้อย (ไม่มีการแบ่งหน้า) การ์ดตัวสุดท้าย
+        จะโดน bottom bar บังและเลื่อนดูไม่ได้ — ย้ายมาผูกกับ main แทนเพื่อให้เผื่อพื้นที่เสมอ
+      */}
+      <main
+        className="mx-auto max-w-6xl p-4 pb-28 sm:p-6 sm:pb-8 space-y-4"
+        id="main-content"
+      >
 
         {/* ── Summary Cards ── */}
         {!loading && !error && pagination && (
@@ -659,9 +683,9 @@ export default function TransactionsPage() {
                 }
               />
               <SummaryCard
-                label="ยอดรวม"
+                label="ยอดขาย"
                 value={formatCurrency(totalAmount)}
-                sub="รวมทุกหน้าที่ตรงตัวกรอง"
+                sub="เฉพาะรายการสำเร็จ • ทุกหน้าที่ตรงตัวกรอง"
                 accentClass="border-indigo-200"
                 icon={
                   <svg className="h-5 w-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -768,7 +792,7 @@ export default function TransactionsPage() {
 
         {/* ── Pagination ── */}
         {!loading && !error && pagination && pagination.total_pages > 1 && (
-          <nav aria-label="การแบ่งหน้า" className="pb-24 sm:pb-8">
+          <nav aria-label="การแบ่งหน้า">
             <Pagination pagination={pagination} onPageChange={setPage} />
           </nav>
         )}
