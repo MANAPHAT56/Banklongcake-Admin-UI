@@ -1,9 +1,12 @@
 // NotificationsPage.jsx
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
+  completeAllNotificationItems,
+  completeNotificationItem,
   fetchNotifications,
+  markAllNotificationItemsRead,
+  markNotificationItemRead,
   markNotificationRead,
-  markAllNotificationsRead,
   resolveNotification,
 } from '../api/adminApi';
 
@@ -62,6 +65,20 @@ function notifyRead(count = 1) {
       detail: { count },
     }),
   );
+}
+
+function activeStockItems(notif) {
+  return (notif.items ?? []).filter((item) => item.status === 'ACTIVE');
+}
+
+function pendingAckStockItems(notif) {
+  if (notif.type !== 'OUT_OF_STOCK') return [];
+  return activeStockItems(notif).filter((item) => !item.acknowledgedAt);
+}
+
+function adminLabel(user) {
+  if (!user?.email) return null;
+  return user.email.split('@')[0] || user.email;
 }
 
 const sectionCard = {
@@ -127,11 +144,14 @@ function MetricCard({ label, value, valueColor, icon }) {
 // Notification Card
 // ─────────────────────────────────────────────────────────────
 
-function NotifCard({ notif, onRead, onResolve }) {
+function NotifCard({ notif, onRead, onResolve, onOpenStockItems, onReadAllStockItems, onCompleteAllStockItems }) {
   const meta = TYPE_META[notif.type] ?? TYPE_META.ERROR;
 
   const isResolved = !!notif.resolvedAt;
-  const isUnread = !notif.isRead && !isResolved;
+  const isStockOut = notif.type === 'OUT_OF_STOCK';
+  const activeItems = activeStockItems(notif);
+  const pendingAckItems = pendingAckStockItems(notif);
+  const isUnread = !isResolved && (isStockOut ? pendingAckItems.length > 0 : !notif.isRead);
 
   return (
     <div
@@ -170,7 +190,7 @@ function NotifCard({ notif, onRead, onResolve }) {
               width: 8,
               height: 8,
               borderRadius: '50%',
-              background: '#5F9D1A',
+              background: isStockOut ? '#E03131' : '#5F9D1A',
               marginTop: 7,
               flexShrink: 0,
             }}
@@ -263,25 +283,44 @@ function NotifCard({ notif, onRead, onResolve }) {
                 border: '1px solid var(--color-border-tertiary)',
               }}
             >
-              {notif.items.map((item, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '4px 0',
-                    fontSize: 13,
-                    color: 'var(--color-text-secondary)',
-                  }}
-                >
-                  <i className="ti ti-archive" />
+              {notif.items.map((item, i) => {
+                const itemPendingAck = isStockOut && item.status === 'ACTIVE' && !item.acknowledgedAt;
 
-                  <span>
-                    ช่อง {item.slotNumber} — {item.productName}
-                  </span>
-                </div>
-              ))}
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '4px 0',
+                      fontSize: 13,
+                      color: itemPendingAck ? '#C92A2A' : 'var(--color-text-secondary)',
+                    }}
+                  >
+                    <i className="ti ti-archive" />
+
+                    <span style={{ fontWeight: itemPendingAck ? 700 : 500 }}>
+                      ช่อง {item.slotNumber} — {item.productName}
+                    </span>
+
+                    {isStockOut && item.status === 'ACTIVE' && (
+                      <span
+                        style={{
+                          marginLeft: 'auto',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: itemPendingAck ? '#C92A2A' : 'var(--color-text-secondary)',
+                        }}
+                      >
+                        {itemPendingAck
+                          ? 'ต้องรับทราบ'
+                          : `รับทราบแล้ว${adminLabel(item.acknowledgedBy) ? `: ${adminLabel(item.acknowledgedBy)}` : ''}`}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -332,7 +371,7 @@ function NotifCard({ notif, onRead, onResolve }) {
                   : 'var(--color-text-secondary)',
               }}
             >
-              {notif.isRead ? 'อ่านแล้ว' : 'ยังไม่อ่าน'}
+              {isUnread ? 'ยังไม่อ่าน' : 'อ่านแล้ว'}
             </span>
 
             {isResolved && (
@@ -381,7 +420,76 @@ function NotifCard({ notif, onRead, onResolve }) {
                 flexWrap: 'wrap',
               }}
             >
-              {!notif.isRead && (
+              {isStockOut && activeItems.length > 0 && (
+                <>
+                  <button
+                    onClick={() => onOpenStockItems(notif)}
+                    style={{
+                      fontSize: 12,
+                      padding: '7px 12px',
+                      borderRadius: 12,
+                      border: pendingAckItems.length > 0
+                        ? '1px solid #E03131'
+                        : '1px solid var(--color-border-secondary)',
+                      background: pendingAckItems.length > 0 ? '#FCE8E8' : 'transparent',
+                      color: pendingAckItems.length > 0 ? '#C92A2A' : 'var(--color-text-secondary)',
+                      cursor: 'pointer',
+
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <i className="ti ti-list-check" />
+
+                    จัดการรายการ ({pendingAckItems.length}/{activeItems.length})
+                  </button>
+
+                  {pendingAckItems.length > 0 && (
+                    <button
+                      onClick={() => onReadAllStockItems(notif.id)}
+                      style={{
+                        fontSize: 12,
+                        padding: '7px 12px',
+                        borderRadius: 12,
+                        border: '1px solid var(--color-border-info)',
+                        background: 'transparent',
+                        color: 'var(--color-text-info)',
+                        cursor: 'pointer',
+
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                      }}
+                    >
+                      <i className="ti ti-eye-check" />
+                      รับทราบทั้งหมดในการ์ด
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => onCompleteAllStockItems(notif)}
+                    style={{
+                      fontSize: 12,
+                      padding: '7px 12px',
+                      borderRadius: 12,
+                      border: '1px solid var(--color-border-secondary)',
+                      background: 'transparent',
+                      color: 'var(--color-text-secondary)',
+                      cursor: 'pointer',
+
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <i className="ti ti-circle-check" />
+                    เสร็จสิ้นทั้งหมด
+                  </button>
+                </>
+              )}
+
+              {!isStockOut && !notif.isRead && (
                 <button
                   onClick={() => onRead(notif.id)}
                   style={{
@@ -404,7 +512,7 @@ function NotifCard({ notif, onRead, onResolve }) {
                 </button>
               )}
 
-              {notif.isRead && (
+              {!isStockOut && notif.isRead && (
                 <button
                   onClick={() => onResolve(notif.id)}
                   style={{
@@ -427,6 +535,116 @@ function NotifCard({ notif, onRead, onResolve }) {
                 </button>
               )}
             </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StockItemsModal({
+  notif,
+  loadingItemId,
+  onClose,
+  onReadItem,
+  onReadAll,
+  onCompleteItem,
+  onCompleteAll,
+}) {
+  const items = activeStockItems(notif);
+  const pendingItems = pendingAckStockItems(notif);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="w-full max-w-lg overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-cb-secondary/50 px-5 py-4">
+          <div>
+            <h3 className="text-base font-bold text-cb-ink">รับทราบสินค้าหมด</h3>
+            <p className="mt-1 text-sm text-cb-ink-soft">{notif.machine?.name ?? notif.title}</p>
+          </div>
+          <button type="button" onClick={onClose} className="cb-icon-btn !h-9 !w-9" aria-label="ปิด">
+            <i className="ti ti-x" />
+          </button>
+        </div>
+
+        {items.length > 0 && (
+          <div className="flex flex-col gap-2 border-b border-cb-secondary/40 bg-cb-bg-soft/60 px-5 py-3 sm:flex-row">
+            {pendingItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onReadAll(notif.id)}
+                disabled={loadingItemId === 'all-read'}
+                className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm"
+              >
+                {loadingItemId === 'all-read' ? 'กำลังบันทึก...' : 'รับทราบทั้งหมดในการ์ด'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onCompleteAll(notif)}
+              className="cb-btn cb-btn-primary flex-1 !py-2.5 text-sm"
+            >
+              เสร็จสิ้นทั้งหมด
+            </button>
+          </div>
+        )}
+
+        <div className="max-h-[70vh] space-y-3 overflow-y-auto px-5 py-4">
+          {items.length === 0 ? (
+            <div className="cb-state !min-h-32">ไม่มีรายการสินค้าหมดที่ยัง active</div>
+          ) : (
+            items.map((item) => {
+              const pending = !item.acknowledgedAt;
+
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-2xl border p-4 ${
+                    pending
+                      ? 'border-red-200 bg-red-50'
+                      : 'border-cb-secondary/60 bg-cb-bg-soft/60'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-cb-ink">ช่อง {item.slotNumber}</p>
+                      <p className="mt-1 truncate text-sm text-cb-ink-soft">{item.productName ?? 'ไม่ทราบชื่อสินค้า'}</p>
+                    </div>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                      pending ? 'bg-red-100 text-red-700' : 'bg-white text-cb-ink-soft'
+                    }`}>
+                      {pending ? 'ต้องรับทราบ' : 'รับทราบแล้ว'}
+                    </span>
+                  </div>
+
+                  {!pending && item.acknowledgedBy && (
+                    <p className="mt-2 text-xs font-semibold text-cb-ink-soft">
+                      รับทราบโดย {adminLabel(item.acknowledgedBy)}
+                    </p>
+                  )}
+
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {pending && (
+                      <button
+                        type="button"
+                        onClick={() => onReadItem(notif.id, item.id)}
+                        disabled={loadingItemId === item.id}
+                        className="cb-btn cb-btn-ghost w-full !py-2.5 text-sm"
+                      >
+                        {loadingItemId === item.id ? 'กำลังบันทึก...' : 'ทำเครื่องหมายว่าอ่านรายการนี้'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onCompleteItem(notif, item)}
+                      className={`cb-btn cb-btn-primary w-full !py-2.5 text-sm ${pending ? '' : 'sm:col-span-2'}`}
+                    >
+                      เสร็จสิ้นและปรับ stock เป็น 1
+                    </button>
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
       </div>
@@ -521,7 +739,9 @@ export default function NotificationsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const initialLoadDone = useRef(false);
 
-  const [actionLoading, setActionLoading] = useState(false);
+  const [selectedStockNotif, setSelectedStockNotif] = useState(null);
+  const [loadingItemId, setLoadingItemId] = useState(null);
+  const [confirmRestockAction, setConfirmRestockAction] = useState(null);
 
   const [filters, setFilters] = useState({
     type: 'ALL',
@@ -618,6 +838,12 @@ export default function NotificationsPage() {
             ...event.notification,
           };
 
+          setSelectedStockNotif((current) =>
+            current?.id === event.notification.id
+              ? { ...current, ...event.notification }
+              : current,
+          );
+
           return updated;
         }
 
@@ -688,34 +914,91 @@ export default function NotificationsPage() {
     }
   }
 
-  async function handleMarkAllRead() {
-    setActionLoading(true);
+  async function handleReadStockItem(notificationId, itemId) {
+    const before = notifications.find((n) => n.id === notificationId);
+    const wasUnread = before ? pendingAckStockItems(before).length > 0 : false;
 
     try {
-      await markAllNotificationsRead(filters.type);
+      setLoadingItemId(itemId);
+      const updated = await markNotificationItemRead(notificationId, itemId);
+      const nextNotification = updated?.data ?? updated;
 
-      const unreadCount = notifications.filter(
-        (n) => !n.isRead && !n.resolvedAt,
-      ).length;
+      if (nextNotification) {
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === notificationId ? nextNotification : n)),
+        );
+        setSelectedStockNotif(nextNotification);
 
-      setNotifications((prev) =>
-        prev.map((n) =>
-          !n.resolvedAt
-            ? {
-                ...n,
-                isRead: true,
-              }
-            : n,
-        ),
-      );
-
-      notifyRead(unreadCount);
+        if (wasUnread && pendingAckStockItems(nextNotification).length === 0) {
+          notifyRead(1);
+        }
+      }
     } catch (err) {
       if (err.message !== 'SESSION_EXPIRED') {
         alert(err.message);
       }
     } finally {
-      setActionLoading(false);
+      setLoadingItemId(null);
+    }
+  }
+
+  async function handleReadAllStockItems(notificationId) {
+    const before = notifications.find((n) => n.id === notificationId);
+    const wasUnread = before ? pendingAckStockItems(before).length > 0 : false;
+
+    try {
+      setLoadingItemId('all-read');
+      const updated = await markAllNotificationItemsRead(notificationId);
+      const nextNotification = updated?.data ?? updated;
+
+      if (nextNotification) {
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === notificationId ? nextNotification : n)),
+        );
+        setSelectedStockNotif((current) =>
+          current?.id === notificationId ? nextNotification : current,
+        );
+
+        if (wasUnread && pendingAckStockItems(nextNotification).length === 0) {
+          notifyRead(1);
+        }
+      }
+    } catch (err) {
+      if (err.message !== 'SESSION_EXPIRED') {
+        alert(err.message);
+      }
+    } finally {
+      setLoadingItemId(null);
+    }
+  }
+
+  async function runRestockAction() {
+    if (!confirmRestockAction) return;
+    const { type, notificationId, itemId } = confirmRestockAction;
+
+    try {
+      setLoadingItemId(type === 'all' ? 'all-complete' : itemId);
+      const updated = type === 'all'
+        ? await completeAllNotificationItems(notificationId)
+        : await completeNotificationItem(notificationId, itemId);
+      const nextNotification = updated?.data ?? updated;
+
+      if (nextNotification) {
+        setNotifications((prev) =>
+          prev
+            .map((n) => (n.id === notificationId ? nextNotification : n))
+            .filter((n) => !n.resolvedAt || filters.includeResolved),
+        );
+        setSelectedStockNotif(nextNotification.resolvedAt ? null : nextNotification);
+      }
+
+      setConfirmRestockAction(null);
+    } catch (err) {
+      if (err.message !== 'SESSION_EXPIRED') {
+        alert(err.message);
+      }
+    } finally {
+      setLoadingItemId(null);
     }
   }
 
@@ -730,8 +1013,11 @@ export default function NotificationsPage() {
   const metrics = {
     total: meta?.total ?? 0,
 
-    unread: notifications.filter(
-      (n) => !n.isRead && !n.resolvedAt,
+    unread: notifications.filter((n) =>
+      !n.resolvedAt &&
+      (n.type === 'OUT_OF_STOCK'
+        ? pendingAckStockItems(n).length > 0
+        : !n.isRead),
     ).length,
 
 
@@ -769,6 +1055,62 @@ export default function NotificationsPage() {
       }}
     >
       <Navbar />
+
+      {selectedStockNotif && (
+        <StockItemsModal
+          notif={selectedStockNotif}
+          loadingItemId={loadingItemId}
+          onClose={() => setSelectedStockNotif(null)}
+          onReadItem={handleReadStockItem}
+          onReadAll={handleReadAllStockItems}
+          onCompleteItem={(notif, item) => setConfirmRestockAction({
+            type: 'one',
+            notificationId: notif.id,
+            itemId: item.id,
+            title: `ยืนยันเติม stock ช่อง ${item.slotNumber}`,
+            description: `ระบบจะปรับ stock ของ "${item.productName ?? 'สินค้า'}" จาก 0 เป็น 1 และปิดรายการแจ้งเตือนนี้`,
+          })}
+          onCompleteAll={(notif) => setConfirmRestockAction({
+            type: 'all',
+            notificationId: notif.id,
+            title: 'ยืนยันเสร็จสิ้นทั้งหมด',
+            description: `ระบบจะปรับ stock เป็น 1 ให้ทุกรายการสินค้าหมดที่ยัง active ในการ์ดนี้ (${activeStockItems(notif).length} รายการ)`,
+          })}
+        />
+      )}
+
+      {confirmRestockAction && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="p-6">
+              <h3 className="text-lg font-bold text-cb-ink">{confirmRestockAction.title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-cb-ink-soft">
+                {confirmRestockAction.description}
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 border-t border-cb-secondary/50 bg-cb-bg-soft px-6 py-4 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setConfirmRestockAction(null)}
+                disabled={loadingItemId === 'all-complete' || loadingItemId === confirmRestockAction.itemId}
+                className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={runRestockAction}
+                disabled={loadingItemId === 'all-complete' || loadingItemId === confirmRestockAction.itemId}
+                className="cb-btn cb-btn-primary flex-1 !py-2.5 text-sm"
+              >
+                {loadingItemId === 'all-complete' || loadingItemId === confirmRestockAction.itemId
+                  ? 'กำลังดำเนินการ...'
+                  : 'ยืนยันและปรับ stock เป็น 1'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Header */}
 
@@ -829,33 +1171,6 @@ export default function NotificationsPage() {
             </p>
           </div>
 
-          <button
-            onClick={handleMarkAllRead}
-            disabled={actionLoading}
-            style={{
-              fontSize: 13,
-              padding: '10px 14px',
-              borderRadius: 14,
-
-              border:
-                '1px solid var(--color-border-secondary)',
-
-              background:
-                'var(--color-background-primary)',
-
-              cursor: 'pointer',
-
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <i className="ti ti-checks" />
-
-            {actionLoading
-              ? 'กำลังดำเนินการ...'
-              : 'อ่านทั้งหมด'}
-          </button>
         </div>
       </header>
 
@@ -1215,6 +1530,14 @@ export default function NotificationsPage() {
                   notif={n}
                   onRead={handleRead}
                   onResolve={handleResolve}
+                  onOpenStockItems={setSelectedStockNotif}
+                  onReadAllStockItems={handleReadAllStockItems}
+                  onCompleteAllStockItems={(notif) => setConfirmRestockAction({
+                    type: 'all',
+                    notificationId: notif.id,
+                    title: 'ยืนยันเสร็จสิ้นทั้งหมด',
+                    description: `ระบบจะปรับ stock เป็น 1 ให้ทุกรายการสินค้าหมดที่ยัง active ในการ์ดนี้ (${activeStockItems(notif).length} รายการ)`,
+                  })}
                 />
               ))}
             </div>
@@ -1279,6 +1602,14 @@ export default function NotificationsPage() {
                     notif={n}
                     onRead={handleRead}
                     onResolve={handleResolve}
+                    onOpenStockItems={setSelectedStockNotif}
+                    onReadAllStockItems={handleReadAllStockItems}
+                    onCompleteAllStockItems={(notif) => setConfirmRestockAction({
+                      type: 'all',
+                      notificationId: notif.id,
+                      title: 'ยืนยันเสร็จสิ้นทั้งหมด',
+                      description: `ระบบจะปรับ stock เป็น 1 ให้ทุกรายการสินค้าหมดที่ยัง active ในการ์ดนี้ (${activeStockItems(notif).length} รายการ)`,
+                    })}
                   />
                 ))}
               </div>

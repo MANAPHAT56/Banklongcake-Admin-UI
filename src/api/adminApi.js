@@ -353,6 +353,28 @@ export function markNotificationRead(id) {
   return apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
 }
 
+export function markNotificationItemRead(notificationId, itemId) {
+  return apiFetch(`/api/notifications/${notificationId}/items/${itemId}/read`, { method: 'PATCH' });
+}
+
+export function markAllNotificationItemsRead(notificationId) {
+  return apiFetch(`/api/notifications/${notificationId}/items/read-all`, { method: 'PATCH' });
+}
+
+export function completeNotificationItem(notificationId, itemId) {
+  return apiFetch(`/api/notifications/${notificationId}/items/${itemId}/complete`, {
+    method: 'PATCH',
+    body: JSON.stringify({ confirmRestock: true }),
+  });
+}
+
+export function completeAllNotificationItems(notificationId) {
+  return apiFetch(`/api/notifications/${notificationId}/items/complete-all`, {
+    method: 'PATCH',
+    body: JSON.stringify({ confirmRestock: true }),
+  });
+}
+
 /**
  * @param {string} [type]
  */
