@@ -463,7 +463,7 @@ function NotifCard({ notif, onRead, onResolve, onOpenStockItems, onReadAllStockI
                       }}
                     >
                       <i className="ti ti-eye-check" />
-                      รับทราบทั้งหมดในการ์ด
+                      รับทราบทั้งการ์ด
                     </button>
                   )}
 
@@ -486,7 +486,7 @@ function NotifCard({ notif, onRead, onResolve, onOpenStockItems, onReadAllStockI
                     }}
                   >
                     <i className="ti ti-circle-check" />
-                    {pendingAckItems.length > 0 ? 'รับทราบก่อนเสร็จสิ้น' : 'เสร็จสิ้นทั้งหมด'}
+                    {pendingAckItems.length > 0 ? 'รับทราบก่อนยืนยันเติม' : 'ยืนยันเติมทั้งการ์ดแล้ว'}
                   </button>
                 </>
               )}
@@ -561,7 +561,7 @@ function StockItemsModal({
       <div className="w-full max-w-lg overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-cb-secondary/50 px-5 py-4">
           <div>
-            <h3 className="text-base font-bold text-cb-ink">รับทราบสินค้าหมด</h3>
+            <h3 className="text-base font-bold text-cb-ink">จัดการรายการสินค้าหมด</h3>
             <p className="mt-1 text-sm text-cb-ink-soft">{notif.machine?.name ?? notif.title}</p>
           </div>
           <button type="button" onClick={onClose} className="cb-btn cb-btn-secondary !h-9 !w-9 !p-0" aria-label="ปิด">
@@ -578,7 +578,7 @@ function StockItemsModal({
                 disabled={loadingItemId === 'all-read'}
                 className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm"
               >
-                {loadingItemId === 'all-read' ? 'กำลังบันทึก...' : 'รับทราบทั้งหมดในการ์ด'}
+                {loadingItemId === 'all-read' ? 'กำลังบันทึก...' : 'รับทราบทั้งการ์ด'}
               </button>
             )}
             <button
@@ -587,7 +587,7 @@ function StockItemsModal({
               disabled={pendingItems.length > 0}
               className="cb-btn cb-btn-primary flex-1 !py-2.5 text-sm"
             >
-              {pendingItems.length > 0 ? 'รับทราบก่อนเสร็จสิ้นทั้งหมด' : 'เสร็จสิ้นทั้งหมด'}
+              {pendingItems.length > 0 ? 'รับทราบก่อนยืนยันเติมทั้งการ์ด' : 'ยืนยันเติมทั้งการ์ดแล้ว'}
             </button>
           </div>
         )}
@@ -634,7 +634,7 @@ function StockItemsModal({
                         disabled={loadingItemId === item.id}
                         className="cb-btn cb-btn-ghost w-full !py-2.5 text-sm"
                       >
-                        {loadingItemId === item.id ? 'กำลังบันทึก...' : 'ทำเครื่องหมายว่าอ่านรายการนี้'}
+                        {loadingItemId === item.id ? 'กำลังบันทึก...' : 'รับทราบรายการนี้'}
                       </button>
                     )}
                     <button
@@ -643,7 +643,7 @@ function StockItemsModal({
                       disabled={pending}
                       className={`cb-btn cb-btn-primary w-full !py-2.5 text-sm ${pending ? '' : 'sm:col-span-2'}`}
                     >
-                      {pending ? 'รับทราบก่อนเสร็จสิ้น' : 'เสร็จสิ้นและปรับ stock เป็น 1'}
+                      {pending ? 'รับทราบก่อนยืนยันเติม' : 'ยืนยันเติมสินค้าแล้ว'}
                     </button>
                   </div>
                 </div>
@@ -1071,13 +1071,13 @@ export default function NotificationsPage() {
             type: 'one',
             notificationId: notif.id,
             itemId: item.id,
-            title: `ยืนยันเติม stock ช่อง ${item.slotNumber}`,
+            title: `ยืนยันเติมสินค้า ช่อง ${item.slotNumber}`,
             description: `ระบบจะปรับ stock ของ "${item.productName ?? 'สินค้า'}" จาก 0 เป็น 1 และปิดรายการแจ้งเตือนนี้`,
           })}
           onCompleteAll={(notif) => setConfirmRestockAction({
             type: 'all',
             notificationId: notif.id,
-            title: 'ยืนยันเสร็จสิ้นทั้งหมด',
+            title: 'ยืนยันเติมสินค้าทั้งการ์ด',
             description: `ระบบจะปรับ stock เป็น 1 ให้ทุกรายการสินค้าหมดที่ยัง active ในการ์ดนี้ (${activeStockItems(notif).length} รายการ)`,
           })}
         />
@@ -1109,7 +1109,7 @@ export default function NotificationsPage() {
               >
                 {loadingItemId === 'all-complete' || loadingItemId === confirmRestockAction.itemId
                   ? 'กำลังดำเนินการ...'
-                  : 'ยืนยันและปรับ stock เป็น 1'}
+                  : 'ยืนยันเติมสินค้าแล้ว'}
               </button>
             </div>
           </div>
@@ -1539,7 +1539,7 @@ export default function NotificationsPage() {
                   onCompleteAllStockItems={(notif) => setConfirmRestockAction({
                     type: 'all',
                     notificationId: notif.id,
-                    title: 'ยืนยันเสร็จสิ้นทั้งหมด',
+                    title: 'ยืนยันเติมสินค้าทั้งการ์ด',
                     description: `ระบบจะปรับ stock เป็น 1 ให้ทุกรายการสินค้าหมดที่ยัง active ในการ์ดนี้ (${activeStockItems(notif).length} รายการ)`,
                   })}
                 />
@@ -1611,7 +1611,7 @@ export default function NotificationsPage() {
                     onCompleteAllStockItems={(notif) => setConfirmRestockAction({
                       type: 'all',
                       notificationId: notif.id,
-                      title: 'ยืนยันเสร็จสิ้นทั้งหมด',
+                      title: 'ยืนยันเติมสินค้าทั้งการ์ด',
                       description: `ระบบจะปรับ stock เป็น 1 ให้ทุกรายการสินค้าหมดที่ยัง active ในการ์ดนี้ (${activeStockItems(notif).length} รายการ)`,
                     })}
                   />
