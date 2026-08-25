@@ -57,6 +57,41 @@ const ACTION_META = {
     cardBorder: 'border-l-teal-400',
     accent: 'bg-teal-400',
   },
+  NOTIFICATION_ITEM_ACKNOWLEDGED: {
+    label: 'รับทราบสินค้าหมด',
+    badge: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200',
+    dot: 'bg-amber-400',
+    cardBorder: 'border-l-amber-400',
+    accent: 'bg-amber-400',
+  },
+  NOTIFICATION_ITEMS_ACKNOWLEDGED: {
+    label: 'รับทราบหลายรายการ',
+    badge: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200',
+    dot: 'bg-amber-500',
+    cardBorder: 'border-l-amber-500',
+    accent: 'bg-amber-500',
+  },
+  NOTIFICATION_ITEM_COMPLETED: {
+    label: 'เสร็จสิ้นสินค้าหมด',
+    badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
+    dot: 'bg-emerald-500',
+    cardBorder: 'border-l-emerald-500',
+    accent: 'bg-emerald-500',
+  },
+  NOTIFICATION_ITEMS_COMPLETED: {
+    label: 'เสร็จสิ้นหลายรายการ',
+    badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
+    dot: 'bg-emerald-600',
+    cardBorder: 'border-l-emerald-600',
+    accent: 'bg-emerald-600',
+  },
+  NOTIFICATION_FORCE_RESOLVED: {
+    label: 'ปิดแจ้งเตือน',
+    badge: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
+    dot: 'bg-slate-500',
+    cardBorder: 'border-l-slate-400',
+    accent: 'bg-slate-500',
+  },
 };
 
 const NOTIFICATION_TYPE_LABEL = {
@@ -178,6 +213,26 @@ function ImageChangeRow({ label, change }) {
   );
 }
 
+function NotificationItemsDetail({ items, title = 'รายการ' }) {
+  if (!Array.isArray(items) || items.length === 0) return null;
+  return (
+    <div className="flex items-start justify-between gap-4 py-2.5 border-b border-cb-secondary/40 last:border-0">
+      <span className="text-xs font-medium text-cb-ink-soft shrink-0 w-28">{title}</span>
+      <div className="flex flex-col items-end gap-1.5">
+        {items.map((it, i) => (
+          <span
+            key={it.id ?? `${it.slotNumber}-${i}`}
+            className="inline-flex max-w-[190px] items-center rounded-lg bg-cb-bg-soft text-cb-ink-soft ring-1 ring-cb-secondary/70 px-2 py-0.5 text-xs font-semibold"
+          >
+            <span className="shrink-0">Slot #{it.slotNumber ?? '—'}</span>
+            {it.productName && <span className="ml-1 truncate">· {it.productName}</span>}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function DetailModal({ log, onClose }) {
   const backdropRef = useRef(null);
   const { action, details, machine, user, created_at } = log;
@@ -255,6 +310,39 @@ function DetailModal({ log, onClose }) {
             {details.productId && <DetailRow label="รหัสสินค้า" value={details.productId} />}
             <DetailRow label="ชื่อสินค้า" value={details.name} highlight />
             <DetailRow label="ราคา"       value={formatPrice(details.price)} />
+          </>
+        );
+      case 'NOTIFICATION_ITEM_ACKNOWLEDGED':
+      case 'NOTIFICATION_ITEM_COMPLETED':
+        return (
+          <>
+            <DetailRow label="แจ้งเตือน" value={`#${details.notificationId}`} />
+            <DetailRow label="รายการ" value={`#${details.itemId}`} />
+            <DetailRow label="Slot" value={`#${details.slotNumber}`} highlight />
+            <DetailRow label="สินค้า" value={details.productName} />
+            {details.stockChange && (
+              <ChangeRow
+                label="Stock"
+                change={details.stockChange}
+                format={v => v != null ? `${v} ชิ้น` : '—'}
+              />
+            )}
+          </>
+        );
+      case 'NOTIFICATION_ITEMS_ACKNOWLEDGED':
+      case 'NOTIFICATION_ITEMS_COMPLETED':
+        return (
+          <>
+            <DetailRow label="แจ้งเตือน" value={`#${details.notificationId}`} highlight />
+            <DetailRow label="จำนวน" value={`${details.itemCount ?? details.items?.length ?? 0} รายการ`} />
+            <NotificationItemsDetail items={details.items} title="รายการ" />
+            {details.stockChange && (
+              <ChangeRow
+                label="Stock"
+                change={details.stockChange}
+                format={v => v != null ? `${v} ชิ้น` : '—'}
+              />
+            )}
           </>
         );
       case 'NOTIFICATION_FORCE_RESOLVED': {
@@ -495,6 +583,9 @@ function EmptyState() {
 const ACTION_OPTIONS = [
   'SLOT_OPENED', 'SLOT_UPDATED', 'MACHINE_STATUS_UPDATED',
   'PRODUCT_CREATED', 'PRODUCT_UPDATED', 'PRODUCT_DELETED', 'PRODUCT_RESTORED',
+  'NOTIFICATION_ITEM_ACKNOWLEDGED', 'NOTIFICATION_ITEMS_ACKNOWLEDGED',
+  'NOTIFICATION_ITEM_COMPLETED', 'NOTIFICATION_ITEMS_COMPLETED',
+  'NOTIFICATION_FORCE_RESOLVED',
 ];
 
 const inputBase =

@@ -469,14 +469,16 @@ function NotifCard({ notif, onRead, onResolve, onOpenStockItems, onReadAllStockI
 
                   <button
                     onClick={() => onCompleteAllStockItems(notif)}
+                    disabled={pendingAckItems.length > 0}
                     style={{
                       fontSize: 12,
                       padding: '7px 12px',
                       borderRadius: 12,
                       border: '1px solid var(--color-border-secondary)',
-                      background: 'transparent',
+                      background: pendingAckItems.length > 0 ? 'var(--color-background-secondary)' : 'transparent',
                       color: 'var(--color-text-secondary)',
-                      cursor: 'pointer',
+                      cursor: pendingAckItems.length > 0 ? 'not-allowed' : 'pointer',
+                      opacity: pendingAckItems.length > 0 ? 0.55 : 1,
 
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -484,7 +486,7 @@ function NotifCard({ notif, onRead, onResolve, onOpenStockItems, onReadAllStockI
                     }}
                   >
                     <i className="ti ti-circle-check" />
-                    เสร็จสิ้นทั้งหมด
+                    {pendingAckItems.length > 0 ? 'รับทราบก่อนเสร็จสิ้น' : 'เสร็จสิ้นทั้งหมด'}
                   </button>
                 </>
               )}
@@ -562,7 +564,7 @@ function StockItemsModal({
             <h3 className="text-base font-bold text-cb-ink">รับทราบสินค้าหมด</h3>
             <p className="mt-1 text-sm text-cb-ink-soft">{notif.machine?.name ?? notif.title}</p>
           </div>
-          <button type="button" onClick={onClose} className="cb-icon-btn !h-9 !w-9" aria-label="ปิด">
+          <button type="button" onClick={onClose} className="cb-btn cb-btn-secondary !h-9 !w-9 !p-0" aria-label="ปิด">
             <i className="ti ti-x" />
           </button>
         </div>
@@ -582,9 +584,10 @@ function StockItemsModal({
             <button
               type="button"
               onClick={() => onCompleteAll(notif)}
+              disabled={pendingItems.length > 0}
               className="cb-btn cb-btn-primary flex-1 !py-2.5 text-sm"
             >
-              เสร็จสิ้นทั้งหมด
+              {pendingItems.length > 0 ? 'รับทราบก่อนเสร็จสิ้นทั้งหมด' : 'เสร็จสิ้นทั้งหมด'}
             </button>
           </div>
         )}
@@ -637,9 +640,10 @@ function StockItemsModal({
                     <button
                       type="button"
                       onClick={() => onCompleteItem(notif, item)}
+                      disabled={pending}
                       className={`cb-btn cb-btn-primary w-full !py-2.5 text-sm ${pending ? '' : 'sm:col-span-2'}`}
                     >
-                      เสร็จสิ้นและปรับ stock เป็น 1
+                      {pending ? 'รับทราบก่อนเสร็จสิ้น' : 'เสร็จสิ้นและปรับ stock เป็น 1'}
                     </button>
                   </div>
                 </div>
