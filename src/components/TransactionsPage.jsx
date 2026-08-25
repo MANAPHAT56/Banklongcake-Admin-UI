@@ -35,6 +35,19 @@ function formatCurrency(amount) {
   }).format(amount);
 }
 
+function formatReportFileTimestamp(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return [
+    date.getFullYear(),
+    pad(date.getMonth() + 1),
+    pad(date.getDate()),
+    '_',
+    pad(date.getHours()),
+    pad(date.getMinutes()),
+    pad(date.getSeconds()),
+  ].join('');
+}
+
 // ── Status Config ─────────────────────────────────────────────────────────────
 
 const PAYMENT_STATUS_CONFIG = {
@@ -538,7 +551,7 @@ export default function TransactionsPage() {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'stripe_payouts_report.xlsx';
+        a.download = `stripe_payouts_report_${formatReportFileTimestamp()}.xlsx`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -939,7 +952,22 @@ export default function TransactionsPage() {
 // ── Report Modal ─────────────────────────────────────────────────────────────
 
 function ReportModal({ data, onClose }) {
+  const PAGE_SIZE = 10;
+  const MOBILE_PAGE_SIZE = 5;
+  const [reportPage, setReportPage] = useState(1);
   const totalAmount = data.reduce((sum, p) => p.status === 'paid' ? sum + Number(p.amount) : sum, 0);
+  const totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+  const mobileTotalPages = Math.max(1, Math.ceil(data.length / MOBILE_PAGE_SIZE));
+  const currentPage = Math.min(reportPage, totalPages);
+  const mobileCurrentPage = Math.min(reportPage, mobileTotalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const mobilePageStart = (mobileCurrentPage - 1) * MOBILE_PAGE_SIZE;
+  const pageData = data.slice(pageStart, pageStart + PAGE_SIZE);
+  const mobilePageData = data.slice(mobilePageStart, mobilePageStart + MOBILE_PAGE_SIZE);
+  const visibleFrom = data.length === 0 ? 0 : pageStart + 1;
+  const visibleTo = Math.min(pageStart + PAGE_SIZE, data.length);
+  const mobileVisibleFrom = data.length === 0 ? 0 : mobilePageStart + 1;
+  const mobileVisibleTo = Math.min(mobilePageStart + MOBILE_PAGE_SIZE, data.length);
   const formatPayoutDate = (value) => new Intl.DateTimeFormat('th-TH', {
     year: 'numeric',
     month: 'short',
@@ -952,6 +980,10 @@ function ReportModal({ data, onClose }) {
     status === 'canceled' ? 'bg-slate-100 text-slate-700 ring-slate-200' :
     'bg-red-100 text-red-800 ring-red-200'
   );
+
+  const goToReportPage = (nextPage, total = totalPages) => {
+    setReportPage(Math.min(Math.max(1, nextPage), total));
+  };
   
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-cb-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-6">
@@ -984,7 +1016,16 @@ function ReportModal({ data, onClose }) {
             </div>
           ) : (
             <div className="space-y-3 sm:hidden">
-              {data.map((p, i) => (
+              <div className="flex items-center justify-between rounded-2xl bg-cb-bg-soft px-4 py-3 text-xs font-semibold text-cb-ink-soft">
+                <span>
+                  แสดง {mobileVisibleFrom}–{mobileVisibleTo} จาก {data.length.toLocaleString()} รายการ
+                </span>
+                <span className="tabular-nums">
+                  หน้า {mobileCurrentPage}/{mobileTotalPages}
+                </span>
+              </div>
+
+              {mobilePageData.map((p, i) => (
                 <article
                   key={p.stripePayoutId ?? i}
                   className="rounded-2xl border border-cb-secondary/60 bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
@@ -1032,10 +1073,67 @@ function ReportModal({ data, onClose }) {
                   </div>
                 </article>
               ))}
+
+              {mobileTotalPages > 1 && (
+                <div className="sticky bottom-0 -mx-4 bg-white/95 px-4 py-3 backdrop-blur">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => goToReportPage(mobileCurrentPage - 1, mobileTotalPages)}
+                      disabled={mobileCurrentPage === 1}
+                      className="rounded-xl border border-cb-secondary/60 px-4 py-2 text-sm font-bold text-cb-ink-soft disabled:opacity-35"
+                    >
+                      ก่อนหน้า
+                    </button>
+                    <div className="flex gap-1">
+                      {Array.from({ length: Math.min(5, mobileTotalPages) }, (_, index) => {
+                        const pageNumber =
+                          mobileTotalPages <= 5
+                            ? index + 1
+                            : mobileCurrentPage <= 3
+                              ? index + 1
+                              : mobileCurrentPage >= mobileTotalPages - 2
+                                ? mobileTotalPages - 4 + index
+                                : mobileCurrentPage - 2 + index;
+                        return (
+                          <button
+                            key={pageNumber}
+                            type="button"
+                            onClick={() => goToReportPage(pageNumber, mobileTotalPages)}
+                            className={`grid h-9 w-9 place-items-center rounded-xl text-sm font-bold ${
+                              pageNumber === mobileCurrentPage
+                                ? 'cb-btn cb-btn-primary'
+                                : 'text-cb-ink-soft hover:bg-cb-bg-soft'
+                            }`}
+                          >
+                            {pageNumber}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => goToReportPage(mobileCurrentPage + 1, mobileTotalPages)}
+                      disabled={mobileCurrentPage === mobileTotalPages}
+                      className="rounded-xl border border-cb-secondary/60 px-4 py-2 text-sm font-bold text-cb-ink-soft disabled:opacity-35"
+                    >
+                      ถัดไป
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
           <div className="hidden overflow-hidden rounded-xl border border-cb-secondary/60 shadow-[0_1px_4px_rgba(0,0,0,0.04)] sm:block">
+            <div className="flex items-center justify-between border-b border-cb-secondary/40 bg-cb-bg-soft px-4 py-3 text-xs font-semibold text-cb-ink-soft">
+              <span>
+                แสดง {visibleFrom}–{visibleTo} จาก {data.length.toLocaleString()} รายการ
+              </span>
+              <span className="tabular-nums">
+                หน้า {currentPage}/{totalPages}
+              </span>
+            </div>
             <table className="w-full whitespace-nowrap text-left text-sm">
               <thead>
                 <tr className="bg-gradient-to-r from-cb-bg-soft to-white border-b border-cb-secondary/40">
@@ -1055,7 +1153,7 @@ function ReportModal({ data, onClose }) {
                     </td>
                   </tr>
                 ) : (
-                  data.map((p, i) => (
+                  pageData.map((p, i) => (
                     <tr key={i} className="hover:bg-cb-bg-soft/50 transition-colors">
                       <td className="px-4 py-3 font-mono text-xs text-indigo-600">
                         <a href={`https://dashboard.stripe.com/payouts/${p.stripePayoutId}`} target="_blank" rel="noreferrer" className="hover:underline">
@@ -1084,6 +1182,52 @@ function ReportModal({ data, onClose }) {
                 )}
               </tbody>
             </table>
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-cb-secondary/40 bg-white px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => goToReportPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-cb-ink-soft hover:bg-cb-bg-soft disabled:opacity-35"
+                >
+                  ก่อนหน้า
+                </button>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, index) => {
+                    const pageNumber =
+                      totalPages <= 5
+                        ? index + 1
+                        : currentPage <= 3
+                          ? index + 1
+                          : currentPage >= totalPages - 2
+                            ? totalPages - 4 + index
+                            : currentPage - 2 + index;
+                    return (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        onClick={() => goToReportPage(pageNumber)}
+                        className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-semibold ${
+                          pageNumber === currentPage
+                            ? 'cb-btn cb-btn-primary'
+                            : 'text-cb-ink-soft hover:bg-cb-bg-soft'
+                        }`}
+                      >
+                        {pageNumber}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => goToReportPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="rounded-lg px-3 py-1.5 text-sm font-semibold text-cb-ink-soft hover:bg-cb-bg-soft disabled:opacity-35"
+                >
+                  ถัดไป
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
