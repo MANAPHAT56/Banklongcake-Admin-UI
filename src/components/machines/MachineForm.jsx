@@ -137,23 +137,23 @@ export default function MachineForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-lg border border-cb-secondary/70 bg-white p-5 shadow-sm"
+      className="cb-panel p-5"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Machine name
           <input
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary px-3 py-2"
+            className="cb-input"
             value={form.name}
             onChange={(e) => update('name', e.target.value)}
             required
           />
         </label>
 
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Service status
           <select
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary bg-white px-3 py-2"
+            className="cb-select w-full"
             value={form.status}
             onChange={(e) => update('status', e.target.value)}
           >
@@ -165,20 +165,20 @@ export default function MachineForm({
           </select>
         </label>
 
-        <label className="sm:col-span-2 text-sm font-medium text-cb-ink">
+        <label className="cb-field-label sm:col-span-2">
           Location
           <input
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary px-3 py-2"
+            className="cb-input"
             value={form.location}
             onChange={(e) => update('location', e.target.value)}
             required
           />
         </label>
 
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Province
           <select
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary bg-white px-3 py-2"
+            className="cb-select w-full"
             value={form.province}
             onChange={(e) => update('province', e.target.value)}
           >
@@ -191,50 +191,50 @@ export default function MachineForm({
           </select>
         </label>
 
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Firmware version
           <input
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary px-3 py-2"
+            className="cb-input"
             value={form.firmware_version}
             onChange={(e) => update('firmware_version', e.target.value)}
           />
         </label>
 
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Carrier
           <input
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary px-3 py-2"
+            className="cb-input"
             value={form.carrier}
             onChange={(e) => update('carrier', e.target.value)}
           />
         </label>
 
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Signal type
           <input
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary px-3 py-2"
+            className="cb-input"
             value={form.signal_type}
             onChange={(e) => update('signal_type', e.target.value)}
           />
         </label>
 
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Latitude
           <input
             type="number"
             step="any"
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary px-3 py-2"
+            className="cb-input"
             value={form.latitude}
             onChange={(e) => update('latitude', e.target.value)}
           />
         </label>
 
-        <label className="text-sm font-medium text-cb-ink">
+        <label className="cb-field-label">
           Longitude
           <input
             type="number"
             step="any"
-            className="mt-1 w-full rounded-lg border-2 border-cb-secondary px-3 py-2"
+            className="cb-input"
             value={form.longitude}
             onChange={(e) => update('longitude', e.target.value)}
           />
@@ -245,7 +245,7 @@ export default function MachineForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          className="cb-btn cb-btn-primary text-sm"
         >
           <Save size={16} />
           {submitting ? 'Saving...' : submitLabel}

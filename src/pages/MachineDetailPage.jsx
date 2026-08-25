@@ -159,15 +159,15 @@ export default function MachineDetailPage() {
     <div className="min-h-screen cb-page-bg">
       <Navbar />
 
-      <header className="border-b border-cb-secondary/60 bg-white/85 px-4 py-5 backdrop-blur sm:px-6">
+      <header className="cb-page-header px-4 py-5 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <button
               type="button"
               onClick={() => navigate('/machines')}
-              className="mb-2 text-sm font-medium text-cb-primary-deep hover:underline"
+              className="cb-btn cb-btn-ghost mb-3 !px-4 !py-2 text-sm"
             >
-              Back to machines
+              กลับไปหน้าตู้
             </button>
             <h1 className="text-2xl font-bold text-cb-ink">{machine?.name ?? 'Machine detail'}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -178,7 +178,7 @@ export default function MachineDetailPage() {
           <button
             type="button"
             onClick={() => navigate(`/machines/${machineUuid}/edit`)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-cb-secondary bg-white px-4 py-2 text-sm font-semibold text-cb-ink hover:bg-cb-bg-soft"
+            className="cb-btn cb-btn-ghost text-sm"
           >
             <Edit size={16} />
             Edit
@@ -197,7 +197,7 @@ export default function MachineDetailPage() {
                   key={tab}
                   type="button"
                   onClick={() => setActiveTab(tab)}
-                  className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold ${activeTab === tab ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-cb-ink-soft hover:text-cb-ink'}`}
+                  className={`inline-flex min-h-10 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeTab === tab ? 'border-cb-primary-deep text-cb-primary-deep' : 'border-transparent text-cb-ink-soft hover:text-cb-ink'}`}
                 >
                   {tab}
                 </button>
@@ -210,7 +210,7 @@ export default function MachineDetailPage() {
             {activeTab === 'Telemetry' && <FieldGrid items={telemetryItems} />}
             {activeTab === 'Sales'     && <FieldGrid items={salesItems} />}
             {activeTab === 'Logs'      && (
-              <div className="rounded-lg border border-cb-secondary/70 bg-white">
+              <div className="cb-panel">
                 {logs.length === 0 ? (
                   <p className="p-4 text-sm text-cb-ink-soft">No logs found.</p>
                 ) : (

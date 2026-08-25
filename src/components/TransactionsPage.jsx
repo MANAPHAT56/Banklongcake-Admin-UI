@@ -280,7 +280,7 @@ function FilterPanel({ filters, onChange, onReset }) {
         <select
           value={filters.paymentStatus}
           onChange={(e) => onChange('paymentStatus', e.target.value)}
-          className="rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm text-cb-ink focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-shadow"
+          className="cb-select w-full"
         >
           <option value="">ทั้งหมด</option>
           {STATUS_OPTIONS.map((s) => (
@@ -299,7 +299,7 @@ function FilterPanel({ filters, onChange, onReset }) {
           placeholder="UUID หรือเลขตู้เดิม"
           value={filters.machineUuid}
           onChange={(e) => onChange('machineUuid', e.target.value)}
-          className="rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm text-cb-ink placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-shadow"
+          className="cb-input"
         />
       </div>
 
@@ -312,7 +312,7 @@ function FilterPanel({ filters, onChange, onReset }) {
           type="date"
           value={filters.startDate}
           onChange={(e) => onChange('startDate', e.target.value)}
-          className="rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm text-cb-ink focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-shadow"
+          className="cb-input"
         />
       </div>
 
@@ -324,7 +324,7 @@ function FilterPanel({ filters, onChange, onReset }) {
           type="date"
           value={filters.endDate}
           onChange={(e) => onChange('endDate', e.target.value)}
-          className="rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm text-cb-ink focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-shadow"
+          className="cb-input"
         />
       </div>
 
@@ -338,7 +338,7 @@ function FilterPanel({ filters, onChange, onReset }) {
           placeholder="0"
           value={filters.minAmount}
           onChange={(e) => onChange('minAmount', e.target.value)}
-          className="rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm text-cb-ink placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-shadow"
+          className="cb-input"
         />
       </div>
 
@@ -351,7 +351,7 @@ function FilterPanel({ filters, onChange, onReset }) {
           placeholder="9999"
           value={filters.maxAmount}
           onChange={(e) => onChange('maxAmount', e.target.value)}
-          className="rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm text-cb-ink placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-shadow"
+          className="cb-input"
         />
       </div>
 
@@ -365,7 +365,7 @@ function FilterPanel({ filters, onChange, onReset }) {
           placeholder="เช่น 1"
           value={filters.slotNumber}
           onChange={(e) => onChange('slotNumber', e.target.value)}
-          className="rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm text-cb-ink placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-shadow"
+          className="cb-input"
         />
       </div>
 
@@ -374,7 +374,7 @@ function FilterPanel({ filters, onChange, onReset }) {
         <button
           type="button"
           onClick={onReset}
-          className="w-full rounded-xl border border-cb-secondary/60 bg-white px-3 py-2.5 text-sm font-semibold text-cb-ink-soft hover:bg-cb-bg-soft hover:border-cb-secondary active:scale-[0.98] transition-all duration-100"
+          className="cb-btn cb-btn-ghost w-full !py-2.5 text-sm"
         >
           รีเซ็ตตัวกรอง
         </button>
@@ -640,7 +640,7 @@ export default function TransactionsPage() {
       <Navbar />
 
       {/* ── Page Header ── */}
-      <header className="border-b border-cb-secondary/60 bg-white/90 backdrop-blur-md sticky top-0 z-10 px-4 py-4 sm:px-6 sm:py-5">
+      <header className="cb-page-header sticky top-0 z-10 px-4 py-4 sm:px-6 sm:py-5">
         <div className="mx-auto max-w-6xl flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-xl font-bold text-cb-ink tracking-tight sm:text-2xl">
@@ -658,7 +658,7 @@ export default function TransactionsPage() {
                 type="button"
                 onClick={handleViewReport}
                 disabled={isViewingReport}
-                className="relative inline-flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-all duration-150 touch-manipulation active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="cb-btn cb-btn-primary !px-4 !py-2.5 text-sm"
                 title="ดูรายงาน Payouts"
               >
                 {isViewingReport ? (
@@ -678,7 +678,7 @@ export default function TransactionsPage() {
                 type="button"
                 onClick={handleDownloadExcel}
                 disabled={isDownloadingExcel}
-                className="relative inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-cb-ink-soft hover:bg-cb-bg-soft hover:text-cb-ink border border-cb-secondary/60 transition-all duration-150 touch-manipulation active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="cb-btn cb-btn-ghost !px-3 !py-2.5 text-sm"
                 title="ดาวน์โหลด .xlsx"
               >
                 {isDownloadingExcel ? (
@@ -700,7 +700,7 @@ export default function TransactionsPage() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="relative inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-all duration-150"
+                className="cb-btn cb-btn-secondary !px-3 !py-2.5 text-sm"
               >
                 รายงาน
                 <svg className={`w-4 h-4 shrink-0 transition-transform ${mobileMenuOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -23,7 +23,7 @@ const CONNECTION_STYLE = {
 const OPERATIONAL_STYLE = {
   IDLE:            'bg-cb-bg-soft text-cb-ink-soft border-slate-200',
   PAYMENT_PENDING: 'bg-blue-50 text-blue-700 border-blue-200',
-  DISPENSING:      'bg-indigo-50 text-cb-primary-deep border-indigo-200',
+  DISPENSING:      'bg-cb-bg-soft text-cb-primary-deep border-cb-secondary',
   ERROR:           'bg-red-50 text-red-700 border-red-200',
 };
 
@@ -142,13 +142,13 @@ export default function MachineDashboard({ embedded = false }) {
       {!embedded && <Navbar />}
 
       {/* Header สำหรับหน้าปกติ (ไม่แสดงเมื่อ embedded) */}
-      {!embedded && <header className="border-b border-cb-secondary/60 bg-white/85 backdrop-blur px-6 py-5">
+      {!embedded && <header className="cb-page-header px-6 py-5">
         <button
           type="button"
           onClick={() => navigate('/machines')}
-          className="mb-2 text-sm text-cb-primary-deep hover:underline"
+          className="cb-btn cb-btn-ghost mb-3 !px-4 !py-2 text-sm"
         >
-          ← กลับหน้าจัดการตู้
+          กลับหน้าจัดการตู้
         </button>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -195,7 +195,7 @@ export default function MachineDashboard({ embedded = false }) {
                 type="button"
                 onClick={handleToggleStatusClick}
                 disabled={updatingStatus}
-                className="mt-1 rounded border-2 border-cb-secondary px-3 py-1 text-xs font-semibold text-cb-ink-soft hover:bg-cb-bg-soft transition disabled:opacity-50"
+                className="cb-btn cb-btn-ghost mt-1 !px-3 !py-1.5 text-xs"
               >
                 {updatingStatus ? 'กำลังอัปเดต...' : 'เปลี่ยนสถานะเครื่อง'}
               </button>
@@ -205,10 +205,10 @@ export default function MachineDashboard({ embedded = false }) {
           <button
             type="button"
             onClick={() => setManagingSlots((v) => !v)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition whitespace-nowrap ${
+            className={`whitespace-nowrap text-sm ${
               managingSlots
-                ? 'bg-cb-secondary text-cb-ink'
-                : 'cb-btn cb-btn-primary hover:bg-indigo-700'
+                ? 'cb-btn cb-btn-secondary'
+                : 'cb-btn cb-btn-primary'
             }`}
           >
             {managingSlots ? '🔒 ปิดการจัดการ' : '🛒 จัดการสินค้า'}
@@ -219,7 +219,7 @@ export default function MachineDashboard({ embedded = false }) {
       {/* ✅ FIX: เพิ่ม min-w-0 ให้ aside และ section เพื่อป้องกัน grid column ขยายตาม content */}
       <main className={embedded ? "grid gap-6 pb-24 lg:grid-cols-[280px_1fr]" : "mx-auto grid max-w-7xl gap-6 p-6 pb-24 lg:grid-cols-[280px_1fr]"}>
         {/* Sidebar */}
-        <aside className="min-w-0 rounded-xl border border-cb-secondary/60 bg-white/85 backdrop-blur p-4 shadow-sm">
+        <aside className="cb-panel min-w-0 p-4">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-cb-ink-soft">
             เลือกช่อง (1–12)
           </h2>
@@ -235,7 +235,7 @@ export default function MachineDashboard({ embedded = false }) {
                   onClick={() => setSelectedSlotNumber(num)}
                   className={`rounded-lg border px-2 py-3 text-sm font-semibold ${
                     selectedSlotNumber === num
-                      ? 'border-indigo-500 bg-indigo-50 text-cb-primary-deep'
+                      ? 'border-cb-primary bg-cb-bg-soft text-cb-primary-deep ring-2 ring-cb-primary-soft'
                       : 'border-slate-200 text-cb-ink hover:bg-cb-bg-soft'
                   }`}
                 >
@@ -268,10 +268,10 @@ export default function MachineDashboard({ embedded = false }) {
               <button
                 type="button"
                 onClick={() => setManagingSlots((v) => !v)}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold transition whitespace-nowrap ${
+                className={`whitespace-nowrap text-sm ${
                   managingSlots
-                    ? 'bg-cb-secondary text-cb-ink'
-                    : 'cb-btn cb-btn-primary hover:bg-indigo-700'
+                    ? 'cb-btn cb-btn-secondary'
+                    : 'cb-btn cb-btn-primary'
                 }`}
               >
                 {managingSlots ? '🔒 ปิดการจัดการสต็อก' : '🛒 จัดการสินค้าในช่องนี้'}
@@ -281,7 +281,7 @@ export default function MachineDashboard({ embedded = false }) {
 
           {loading && <p className="text-cb-ink-soft">กำลังโหลด...</p>}
           {error && (
-            <div className="rounded-lg bg-red-50 p-4 text-red-700">
+            <div className="cb-alert cb-alert-error">
               {error}
               <button type="button" onClick={() => load(false)} className="ml-3 underline">ลองใหม่</button>
             </div>
@@ -297,7 +297,7 @@ export default function MachineDashboard({ embedded = false }) {
           )}
 
           {!loading && !error && !managingSlots && selectedSlot && (
-            <div className="rounded-xl border border-cb-secondary/60 bg-white/85 backdrop-blur p-5 shadow-sm space-y-4">
+            <div className="cb-panel space-y-4 p-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-cb-ink">
                   ช่องที่ {selectedSlot.slot_number}
@@ -336,14 +336,14 @@ export default function MachineDashboard({ embedded = false }) {
                     <button
                       type="button"
                       onClick={() => setConfirmOpen(false)}
-                      className="flex-1 rounded-lg border border-cb-secondary/60 bg-white/85 backdrop-blur py-2.5 text-sm font-medium text-cb-ink hover:bg-cb-bg-soft transition touch-manipulation"
+                      className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm"
                     >
                       ยกเลิก
                     </button>
                     <button
                       type="button"
                       onClick={handleOpenSlot}
-                      className="flex-1 rounded-lg bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 active:scale-95 transition touch-manipulation"
+                      className="cb-btn cb-btn-primary flex-1 !py-2.5 text-sm"
                     >
                       🔓 ยืนยันเปิด
                     </button>
@@ -365,10 +365,7 @@ export default function MachineDashboard({ embedded = false }) {
                   type="button"
                   onClick={() => setConfirmOpen(true)}
                   disabled={openingSlot}
-                  className="w-full rounded-lg bg-teal-600 py-3.5 text-sm font-semibold text-white
-                             hover:bg-teal-700 active:scale-95 transition
-                             disabled:opacity-50 disabled:cursor-not-allowed
-                             touch-manipulation"
+                  className="cb-btn cb-btn-primary w-full !py-3.5 text-sm"
                 >
                   {openingSlot
                     ? '⏳ กำลังส่งคำสั่ง...'
@@ -422,7 +419,7 @@ export default function MachineDashboard({ embedded = false }) {
               <button
                 type="button"
                 onClick={() => { setShowStatusModal(false); setSelectedNewStatus(null); }}
-                className="flex-1 rounded-lg border-2 border-cb-secondary bg-white py-2.5 text-sm font-medium text-cb-ink hover:bg-cb-bg-soft transition"
+                className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm"
               >
                 ยกเลิก
               </button>
@@ -430,7 +427,7 @@ export default function MachineDashboard({ embedded = false }) {
                 type="button"
                 onClick={confirmToggleStatus}
                 disabled={!selectedNewStatus}
-                className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="cb-btn cb-btn-primary flex-1 !py-2.5 text-sm"
               >
                 ยืนยัน
               </button>

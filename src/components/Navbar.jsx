@@ -13,9 +13,9 @@ const NAV_ITEMS = [
   { to: '/machines',      label: 'จัดการตู้',         shortLabel: 'ตู้',      end: true,  Icon: Cake },
   { to: '/products',      label: 'จัดการเมนู',        shortLabel: 'เมนู',     end: false, Icon: Boxes },
   { to: '/transactions',  label: 'การชำระเงิน',       shortLabel: 'ชำระเงิน', end: false, Icon: Receipt },
-  { to: '/notifications', label: 'การแจ้งเตือน',      shortLabel: 'แจ้งเตือน', end: false, Icon: Bell },  { to: '/registration-requests', label: 'คำขอลงทะเบียน', shortLabel: 'คำขอ', end: false, Icon: ClipboardList },
+  { to: '/notifications', label: 'การแจ้งเตือน',      shortLabel: 'แจ้งเตือน', end: false, Icon: Bell },
+  { to: '/registration-requests', label: 'คำขอลงทะเบียน', shortLabel: 'คำขอ', end: false, Icon: ClipboardList },
   { to: '/registration-codes', label: 'รหัสลงทะเบียน', shortLabel: 'รหัส', end: false, Icon: KeyRound },
- 
   { to: '/logs',          label: 'ประวัติแอดมิน',     shortLabel: 'ประวัติ',   end: false, Icon: ScrollText },
 ];
 
@@ -82,7 +82,7 @@ function DesktopLink({ to, end, label, Icon, badge }) {
         <motion.span
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.96 }}
-          className={`relative flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+          className={`relative flex min-h-10 items-center gap-2 rounded-full px-3 py-2 text-sm font-bold transition-colors xl:px-4 ${
             isActive
               ? 'bg-white text-cb-primary-deep shadow-[var(--shadow-cb-sm)]'
               : 'text-cb-ink-soft hover:bg-white/60 hover:text-cb-ink'
@@ -104,12 +104,12 @@ function DesktopLink({ to, end, label, Icon, badge }) {
 // ── Bottom-tab (mobile) ──
 function BottomTab({ to, end, shortLabel, Icon, badge }) {
   return (
-    <NavLink to={to} end={end} className="flex-1">
+    <NavLink to={to} end={end} className="min-w-[4.8rem] flex-none">
       {({ isActive }) => (
-        <div className={`flex flex-col items-center justify-center gap-0.5 py-1.5 ${
+        <div className={`flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 py-1.5 ${
           isActive ? 'text-cb-primary-deep' : 'text-cb-ink-faint'
         }`}>
-          <div className={`relative grid h-9 w-12 place-items-center rounded-2xl transition-all ${
+          <div className={`relative grid h-9 w-12 place-items-center rounded-full transition-all ${
             isActive ? 'bg-cb-secondary scale-105' : ''
           }`}>
             <Icon className="h-[18px] w-[18px]" />
@@ -132,11 +132,13 @@ export default function Navbar() {
   const { user, logout } = useAuth() || {};
   const navigate = useNavigate();
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
     <>
       {/* ── Top bar ── */}
       <header className="sticky top-0 z-30 border-b border-cb-secondary/60 bg-cb-bg/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:h-16 sm:px-6">
           <button
             onClick={() => navigate('/machines')}
             className="flex-shrink-0"
@@ -178,7 +180,7 @@ export default function Navbar() {
 
           <button
             onClick={() => setMenuOpen((v) => !v)}
-            className="ml-auto grid h-10 w-10 place-items-center rounded-2xl bg-white shadow-[var(--shadow-cb-sm)] md:hidden"
+            className="cb-icon-btn ml-auto md:hidden"
             aria-label="Toggle menu"
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -199,9 +201,9 @@ export default function Navbar() {
               transition={{ duration: 0.25, ease: 'easeOut' }}
               className="overflow-hidden border-t border-cb-secondary/60 bg-cb-bg/95 backdrop-blur md:hidden"
             >
-              <div className="space-y-1 px-4 py-3">
+              <div className="space-y-3 px-4 py-3">
                 {user && (
-                  <div className="mb-2 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[var(--shadow-cb-sm)]">
+                  <div className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[var(--shadow-cb-sm)]">
                     {user.picture ? (
                       <img src={user.picture} alt="Profile" className="h-10 w-10 rounded-full object-cover shadow-sm" />
                     ) : (
@@ -218,6 +220,29 @@ export default function Navbar() {
                     </button>
                   </div>
                 )}
+                <nav className="grid grid-cols-2 gap-2" aria-label="เมนูหลักบนมือถือ">
+                  {NAV_ITEMS.map(({ to, end, label, Icon }) => (
+                    <NavLink key={to} to={to} end={end} onClick={closeMenu}>
+                      {({ isActive }) => (
+                        <span
+                          className={`relative flex min-h-11 items-center gap-2 rounded-2xl px-3 py-2 text-sm font-bold transition-colors ${
+                            isActive
+                              ? 'bg-white text-cb-primary-deep shadow-[var(--shadow-cb-sm)]'
+                              : 'bg-white/55 text-cb-ink-soft hover:bg-white hover:text-cb-ink'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{label}</span>
+                          {to === '/notifications' && unreadCount > 0 && (
+                            <span className="ml-auto grid min-w-[18px] place-items-center rounded-full bg-cb-error px-1.5 text-[10px] font-extrabold leading-none text-white">
+                              {unreadCount > 99 ? '99+' : unreadCount}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </NavLink>
+                  ))}
+                </nav>
               </div>
             </motion.div>
           )}
@@ -229,7 +254,7 @@ export default function Navbar() {
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-cb-secondary/60 bg-cb-bg/95 backdrop-blur-md md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="mx-auto flex max-w-md items-stretch">
+        <div className="mx-auto flex max-w-md items-stretch overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {NAV_ITEMS.map(({ to, end, shortLabel, Icon }) => (
             <BottomTab
               key={to}

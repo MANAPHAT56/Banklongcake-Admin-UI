@@ -26,10 +26,13 @@ export default function MachineCreatePage() {
     <div className="min-h-screen cb-page-bg">
       <Navbar />
       <main className="mx-auto max-w-3xl p-4 pb-24 sm:p-6 sm:pb-24">
-        <button type="button" onClick={() => navigate('/machines')} className="mb-4 text-sm font-medium text-cb-primary-deep hover:underline">Back to machines</button>
-        <h1 className="mb-4 text-2xl font-bold text-cb-ink">Create Machine</h1>
-        {error && <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 ring-1 ring-red-200">{error}</div>}
-        <MachineForm submitting={submitting} submitLabel="Create machine" onSubmit={handleSubmit} />
+        <button type="button" onClick={() => navigate('/machines')} className="cb-btn cb-btn-ghost mb-4 !px-4 !py-2 text-sm">กลับไปหน้าตู้</button>
+        <div className="mb-5">
+          <h1 className="text-2xl font-bold text-cb-ink">เพิ่มตู้ใหม่</h1>
+          <p className="mt-1 text-sm text-cb-ink-soft">ตั้งค่าข้อมูลพื้นฐานและข้อมูลเครือข่ายของตู้</p>
+        </div>
+        {error && <div className="cb-alert cb-alert-error mb-4">{error}</div>}
+        <MachineForm submitting={submitting} submitLabel="สร้างตู้" onSubmit={handleSubmit} />
       </main>
     </div>
   );

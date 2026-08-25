@@ -228,7 +228,7 @@ export default function MachineListPage() {
       {/* ── Confirm Dialog ── */}
       {confirmAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="p-6">
               <h2 className="text-xl font-bold text-cb-ink">{confirmAction.title}</h2>
               <p className="mt-3 whitespace-pre-line text-sm text-cb-ink-soft">{confirmAction.description}</p>
@@ -270,7 +270,7 @@ export default function MachineListPage() {
           <button
             type="button"
             onClick={() => navigate('/machines/new')}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition"
+            className="cb-btn cb-btn-primary text-sm"
           >
             <Plus size={16} />
             เพิ่มตู้ใหม่

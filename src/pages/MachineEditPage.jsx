@@ -43,11 +43,14 @@ export default function MachineEditPage() {
     <div className="min-h-screen cb-page-bg">
       <Navbar />
       <main className="mx-auto max-w-3xl p-4 pb-24 sm:p-6 sm:pb-24">
-        <button type="button" onClick={() => navigate(`/machines/${machineUuid}`)} className="mb-4 text-sm font-medium text-cb-primary-deep hover:underline">Back to detail</button>
-        <h1 className="mb-4 text-2xl font-bold text-cb-ink">Edit Machine</h1>
-        {loading && <div className="h-72 animate-pulse rounded-lg bg-cb-secondary" />}
-        {error && <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 ring-1 ring-red-200">{error}</div>}
-        {!loading && machine && <MachineForm initialMachine={machine} submitting={submitting} submitLabel="Save changes" onSubmit={handleSubmit} />}
+        <button type="button" onClick={() => navigate(`/machines/${machineUuid}`)} className="cb-btn cb-btn-ghost mb-4 !px-4 !py-2 text-sm">กลับไปหน้ารายละเอียด</button>
+        <div className="mb-5">
+          <h1 className="text-2xl font-bold text-cb-ink">แก้ไขข้อมูลตู้</h1>
+          <p className="mt-1 text-sm text-cb-ink-soft">อัปเดตข้อมูลการให้บริการและตำแหน่งติดตั้ง</p>
+        </div>
+        {loading && <div className="cb-panel h-72 animate-pulse bg-cb-secondary/40" />}
+        {error && <div className="cb-alert cb-alert-error mb-4">{error}</div>}
+        {!loading && machine && <MachineForm initialMachine={machine} submitting={submitting} submitLabel="บันทึกการแก้ไข" onSubmit={handleSubmit} />}
       </main>
     </div>
   );

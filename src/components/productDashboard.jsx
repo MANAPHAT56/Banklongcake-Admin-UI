@@ -24,7 +24,7 @@ function Pagination({ page, totalPages, total, limit, onChange }) {
   });
 
   const btnBase =
-    'rounded-xl px-2.5 py-1.5 text-sm text-cb-ink-soft hover:bg-cb-bg-soft disabled:opacity-30 disabled:cursor-not-allowed transition-colors';
+    'cb-icon-btn !h-9 !w-9 text-sm disabled:opacity-30';
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-8 pb-32 sm:pb-8">
@@ -42,7 +42,7 @@ function Pagination({ page, totalPages, total, limit, onChange }) {
             type="button"
             onClick={() => onChange(p)}
             className={`rounded-xl min-w-[34px] px-2.5 py-1.5 text-sm font-medium transition-colors
-              ${p === page ? 'cb-btn cb-btn-primary' : 'text-cb-ink-soft hover:bg-cb-bg-soft'}`}
+              ${p === page ? 'cb-btn cb-btn-primary !min-h-9 !px-3 !py-1.5' : 'text-cb-ink-soft hover:bg-cb-bg-soft'}`}
           >
             {p}
           </button>
@@ -107,12 +107,12 @@ function ProductModal({ product, onClose, onSaved }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-cb-secondary/40 px-6 py-4">
           <h2 className="text-base font-semibold text-cb-ink">
             {isEdit ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่'}
           </h2>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-cb-ink-faint hover:bg-cb-bg-soft hover:text-cb-ink transition-colors">
+          <button onClick={onClose} className="cb-icon-btn !h-9 !w-9">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -123,7 +123,7 @@ function ProductModal({ product, onClose, onSaved }) {
             <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">รูปภาพสินค้า</label>
             <div
               onClick={() => fileRef.current?.click()}
-              className="group relative flex h-36 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-cb-bg-soft transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+              className="group relative flex h-36 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-cb-secondary bg-cb-bg-soft transition-colors hover:border-cb-primary hover:bg-cb-secondary/50"
             >
               {preview ? (
                 <>
@@ -151,21 +151,21 @@ function ProductModal({ product, onClose, onSaved }) {
               value={form.image_url}
               onChange={set('image_url')}
               onBlur={(e) => { if (e.target.value && !imageFile) setPreview(e.target.value); }}
-              className="mt-1 w-full rounded-lg border border-cb-secondary/60 bg-white/85 backdrop-blur px-3 py-2 text-sm text-cb-ink placeholder:text-cb-ink-faint focus:border-cb-primary focus:outline-none focus:ring-1 focus:ring-cb-primary"
+              className="cb-input mt-1 text-sm"
             />
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">ชื่อสินค้า <span className="text-red-500">*</span></label>
             <input type="text" placeholder="กรอกชื่อสินค้า" value={form.name} onChange={set('name')}
-              className="w-full rounded-lg border border-cb-secondary/60 bg-white/85 backdrop-blur px-3 py-2 text-sm text-cb-ink placeholder:text-cb-ink-faint focus:border-cb-primary focus:outline-none focus:ring-1 focus:ring-cb-primary" />
+              className="cb-input text-sm" />
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">ราคา (฿) <span className="text-red-500">*</span></label>
             <input type="number" placeholder="0.00" value={form.price} onChange={set('price')} min={0} step={0.01}
-              className="w-full rounded-lg border border-cb-secondary/60 bg-white/85 backdrop-blur px-3 py-2 text-sm text-cb-ink placeholder:text-cb-ink-faint focus:border-cb-primary focus:outline-none focus:ring-1 focus:ring-cb-primary" />
+              className="cb-input text-sm" />
           </div>
           {isEdit && (
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+            <div className="rounded-xl border border-cb-secondary/70 bg-cb-bg-soft/70 p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-cb-primary-deep">Sales Analytics</p>
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                 <div>
@@ -186,17 +186,17 @@ function ProductModal({ product, onClose, onSaved }) {
           <div>
             <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">คำอธิบายสินค้า</label>
             <textarea placeholder="อธิบายสินค้าเพิ่มเติม..." value={form.description} onChange={set('description')} rows={3}
-              className="w-full resize-none rounded-lg border border-cb-secondary/60 bg-white/85 backdrop-blur px-3 py-2 text-sm text-cb-ink placeholder:text-cb-ink-faint focus:border-cb-primary focus:outline-none focus:ring-1 focus:ring-cb-primary" />
+              className="cb-input min-h-24 resize-none text-sm" />
           </div>
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 border border-red-100">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-cb-secondary/40 px-6 py-4">
           <button onClick={onClose} disabled={saving}
-            className="rounded-lg border border-cb-secondary/60 bg-white/85 backdrop-blur px-4 py-2 text-sm font-medium text-cb-ink-soft hover:bg-cb-bg-soft transition-colors disabled:opacity-50">
+            className="cb-btn cb-btn-ghost !px-4 !py-2 text-sm">
             ยกเลิก
           </button>
           <button onClick={handleSubmit} disabled={saving}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors disabled:opacity-60">
+            className="cb-btn cb-btn-primary !px-4 !py-2 text-sm">
             {saving && (
               <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -215,10 +215,10 @@ function ProductModal({ product, onClose, onSaved }) {
 
 function ProductCard({ product, onEdit, onDelete, onRestore }) {
   return (
-    <div className={`group flex flex-col rounded-3xl border border-cb-secondary/60 bg-white shadow-[var(--shadow-cb-sm)] shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 ${
+    <div className={`group flex flex-col overflow-hidden rounded-2xl border border-cb-secondary/60 bg-white shadow-[var(--shadow-cb-sm)] shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 ${
       product.is_deleted ? 'border-red-200 opacity-60' : 'border-slate-150'
     }`}>
-      <div className="relative overflow-hidden rounded-t-xl bg-cb-bg-soft h-40">
+      <div className="relative overflow-hidden bg-cb-bg-soft h-40">
         {product.image_url ? (
           <img src={product.image_url} alt={product.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
         ) : (
@@ -258,7 +258,7 @@ function ProductCard({ product, onEdit, onDelete, onRestore }) {
               </button>
             ) : (
               <>
-                <button onClick={() => onEdit(product)} className="rounded-md p-1.5 text-cb-ink-faint hover:bg-indigo-50 hover:text-cb-primary-deep transition-colors" title="แก้ไข">
+                <button onClick={() => onEdit(product)} className="rounded-md p-1.5 text-cb-ink-faint hover:bg-cb-bg-soft hover:text-cb-primary-deep transition-colors" title="แก้ไข">
                   <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                       d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -389,8 +389,8 @@ export default function ProductDashboard() {
   };
 
   const confirmButtonClass = confirmAction?.type === 'delete'
-    ? 'flex-1 rounded-lg bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition disabled:opacity-40 disabled:cursor-not-allowed'
-    : 'flex-1 rounded-lg bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-40 disabled:cursor-not-allowed';
+    ? 'flex-1 rounded-full bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition disabled:opacity-40 disabled:cursor-not-allowed'
+    : 'flex-1 rounded-full bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-40 disabled:cursor-not-allowed';
 
   return (
     <div className="min-h-screen cb-page-bg">
@@ -409,7 +409,7 @@ export default function ProductDashboard() {
             </div>
             <div className="flex gap-3 bg-cb-bg-soft px-6 py-4">
               <button type="button" onClick={() => setConfirmAction(null)} disabled={confirmLoading}
-                className="flex-1 rounded-lg border-2 border-cb-secondary bg-white py-2.5 text-sm font-medium text-cb-ink hover:bg-cb-bg-soft transition">
+                className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm">
                 ยกเลิก
               </button>
               <button type="button" onClick={confirmAction.execute} disabled={confirmLoading} className={confirmButtonClass}>
@@ -439,7 +439,7 @@ export default function ProductDashboard() {
           </div>
           <button
             onClick={() => setModal('create')}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all"
+            className="cb-btn cb-btn-primary text-sm"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -459,7 +459,7 @@ export default function ProductDashboard() {
           <div className="flex flex-1">
             <div className="relative flex-1">
               <input type="text" placeholder="ค้นหาชื่อสินค้า..." value={search} onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-xl border border-cb-secondary/60 bg-white/85 backdrop-blur py-2 pl-9 pr-4 text-sm shadow-sm focus:border-cb-primary focus:outline-none focus:ring-1 focus:ring-cb-primary" />
+                className="cb-input py-2 pl-9 pr-4 text-sm shadow-sm" />
               <svg className="absolute left-3 top-2.5 h-4 w-4 text-slate-350" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
@@ -468,7 +468,7 @@ export default function ProductDashboard() {
           <select
             value={`${sortBy}:${sortOrder}`}
             onChange={(e) => { const [field, order] = e.target.value.split(':'); setSortBy(field); setSortOrder(order); setPage(1); }}
-            className="rounded-xl border border-cb-secondary/60 bg-white/85 backdrop-blur px-3 py-2 text-xs text-cb-ink focus:border-cb-primary focus:outline-none focus:ring-1 focus:ring-cb-primary"
+            className="cb-select text-xs"
           >
             <option value="created_at:desc">ใหม่สุด</option>
             <option value="sales_count:desc">ขายดีสุด</option>
@@ -515,14 +515,14 @@ export default function ProductDashboard() {
         )}
 
         {!loading && !error && products.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-cb-secondary/60 bg-white/85 backdrop-blur py-20 text-center">
+          <div className="cb-state">
             <svg className="h-12 w-12 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
                 d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
             <p className="text-sm text-cb-ink-faint">ไม่พบรายการสินค้า</p>
             <button onClick={() => setModal('create')}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors">
+              className="cb-btn cb-btn-primary !px-4 !py-2 text-xs">
               เพิ่มสินค้าแรก
             </button>
           </div>
