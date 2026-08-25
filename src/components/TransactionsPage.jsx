@@ -940,31 +940,103 @@ export default function TransactionsPage() {
 
 function ReportModal({ data, onClose }) {
   const totalAmount = data.reduce((sum, p) => p.status === 'paid' ? sum + Number(p.amount) : sum, 0);
+  const formatPayoutDate = (value) => new Intl.DateTimeFormat('th-TH', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(value));
+
+  const statusClass = (status) => (
+    status === 'paid' ? 'bg-emerald-100 text-emerald-800 ring-emerald-200' :
+    status === 'pending' ? 'bg-amber-100 text-amber-800 ring-amber-200' :
+    status === 'canceled' ? 'bg-slate-100 text-slate-700 ring-slate-200' :
+    'bg-red-100 text-red-800 ring-red-200'
+  );
   
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-cb-ink/40 backdrop-blur-sm sm:p-6">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-cb-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+      <div className="flex h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl animate-in fade-in slide-in-from-bottom-3 duration-200 sm:h-auto sm:max-h-[90vh] sm:max-w-5xl sm:rounded-2xl sm:zoom-in-95">
         
         {/* Header */}
-        <div className="px-6 py-4 border-b border-cb-secondary/40 flex items-center justify-between bg-cb-bg-soft">
-          <div>
-            <h2 className="text-lg font-bold text-cb-ink">รายงาน Stripe Payouts</h2>
-            <p className="text-xs text-cb-ink-soft mt-0.5">ข้อมูลทั้งหมดที่ดึงจากระบบ</p>
+        <div className="border-b border-cb-secondary/40 bg-cb-bg-soft px-4 py-4 sm:px-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-cb-ink">รายงาน Stripe Payouts</h2>
+              <p className="mt-0.5 text-xs text-cb-ink-soft">ข้อมูลทั้งหมดที่ดึงจากระบบ</p>
+            </div>
+            <button
+              onClick={onClose}
+              className="shrink-0 rounded-xl p-2 text-cb-ink-faint transition-colors hover:bg-cb-secondary/50 hover:text-cb-ink"
+              aria-label="ปิดรายงาน"
+            >
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 text-cb-ink-faint hover:text-cb-ink hover:bg-cb-secondary/50 rounded-lg transition-colors"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-auto p-6 bg-white">
-          <div className="border border-cb-secondary/60 rounded-xl overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
-            <table className="w-full text-left text-sm whitespace-nowrap">
+        <div className="flex-1 overflow-auto bg-white p-4 sm:p-6">
+          {data.length === 0 ? (
+            <div className="rounded-2xl border border-cb-secondary/60 bg-cb-bg-soft p-8 text-center text-sm font-semibold text-cb-ink-faint">
+              ไม่มีข้อมูล
+            </div>
+          ) : (
+            <div className="space-y-3 sm:hidden">
+              {data.map((p, i) => (
+                <article
+                  key={p.stripePayoutId ?? i}
+                  className="rounded-2xl border border-cb-secondary/60 bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-cb-ink-faint">
+                        Payout ID
+                      </p>
+                      <a
+                        href={`https://dashboard.stripe.com/payouts/${p.stripePayoutId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 block truncate font-mono text-xs font-semibold text-indigo-600"
+                      >
+                        {p.stripePayoutId}
+                      </a>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ring-1 ${statusClass(p.status)}`}>
+                      {p.status}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-cb-bg-soft px-3 py-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-cb-ink-faint">วันที่</p>
+                      <p className="mt-1 whitespace-normal text-sm font-semibold leading-5 text-cb-ink">
+                        {formatPayoutDate(p.arrivalDate)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-cb-bg-soft px-3 py-2 text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-cb-ink-faint">ยอดเงิน</p>
+                      <p className="mt-1 text-base font-black tabular-nums text-cb-ink">
+                        ฿{Number(p.amount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-cb-bg-soft px-3 py-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-cb-ink-faint">สกุลเงิน</p>
+                      <p className="mt-1 text-sm font-semibold uppercase text-cb-ink">{p.currency}</p>
+                    </div>
+                    <div className="rounded-xl bg-cb-bg-soft px-3 py-2 text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-cb-ink-faint">ช่องทาง</p>
+                      <p className="mt-1 text-sm font-semibold capitalize text-cb-ink">{p.method}</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <div className="hidden overflow-hidden rounded-xl border border-cb-secondary/60 shadow-[0_1px_4px_rgba(0,0,0,0.04)] sm:block">
+            <table className="w-full whitespace-nowrap text-left text-sm">
               <thead>
                 <tr className="bg-gradient-to-r from-cb-bg-soft to-white border-b border-cb-secondary/40">
                   <th className="px-4 py-3 font-semibold text-cb-ink-soft">Payout ID</th>
@@ -991,7 +1063,7 @@ function ReportModal({ data, onClose }) {
                         </a>
                       </td>
                       <td className="px-4 py-3 text-cb-ink tabular-nums">
-                        {new Date(p.arrivalDate).toLocaleDateString('th-TH')}
+                        {formatPayoutDate(p.arrivalDate)}
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-cb-ink tabular-nums">
                         {Number(p.amount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
@@ -1000,12 +1072,7 @@ function ReportModal({ data, onClose }) {
                         {p.currency}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold tracking-wide uppercase ${
-                          p.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
-                          p.status === 'pending' ? 'bg-amber-100 text-amber-800' :
-                          p.status === 'canceled' ? 'bg-slate-100 text-slate-800' :
-                          'bg-red-100 text-red-800'
-                        }`}>
+                        <span className={`inline-flex items-center rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ring-1 ${statusClass(p.status)}`}>
                           {p.status}
                         </span>
                       </td>
@@ -1021,9 +1088,9 @@ function ReportModal({ data, onClose }) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-cb-secondary/40 bg-cb-bg-soft flex items-center justify-between">
-          <span className="text-sm font-medium text-cb-ink-soft">รวมยอดที่จ่ายแล้ว (Paid)</span>
-          <span className="text-xl font-bold text-emerald-600 tracking-tight">
+        <div className="flex items-center justify-between gap-3 border-t border-cb-secondary/40 bg-cb-bg-soft px-4 py-4 sm:px-6">
+          <span className="text-sm font-medium text-cb-ink-soft">รวมยอดที่จ่ายแล้ว</span>
+          <span className="shrink-0 text-xl font-bold tracking-tight text-emerald-600">
             ฿{totalAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
           </span>
         </div>
