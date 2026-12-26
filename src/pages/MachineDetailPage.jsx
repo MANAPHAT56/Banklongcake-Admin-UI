@@ -1,236 +1,222 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Edit } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { fetchAdminLogs, fetchMachine } from '../api/adminApi';
-import { useMachineStream } from '../hooks/useMachineStream';
-import Navbar from '../components/Navbar';
-import MachineDashboard from '../components/MachineDashBoard';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Pencil, Power } from 'lucide-react';
+import { fetchAdminLogs, fetchMachine, updateMachineStatusApi } from '../api/adminApi';
 import FillModePanel from '../components/FillModePanel';
+import MachineQr from '../components/machines/MachineQr';
+import SlotManager from '../components/slots/SlotManager';
+import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Facts, PageHeader, Select, SkeletonList, StatusBadge, Tabs } from '../components/ui';
+import { useMachineStream } from '../hooks/useMachineStream';
+import { formatDateTime, formatDuration, formatMoney, formatNumber } from '../lib/format';
+import { actionLabel } from '../lib/logs';
+import { CONNECTION, OPERATIONAL, SERVICE } from '../lib/status';
+import { useNotif } from '../NotifContext';
 
-const TABS = ['Overview', 'Slots', 'Refill', 'Telemetry', 'Sales', 'Logs'];
+const TABS = [
+  { value: 'slots', label: 'ช่องสินค้า' },
+  { value: 'qr', label: 'QR หน้าตู้' },
+  { value: 'refill', label: 'เติมสินค้า' },
+  { value: 'overview', label: 'ข้อมูลตู้' },
+  { value: 'logs', label: 'ประวัติการทำงาน' },
+];
 
-function formatMoney(value) {
-  return new Intl.NumberFormat('th-TH', {
-    style: 'currency',
-    currency: 'THB',
-    maximumFractionDigits: 0,
-  }).format(Number(value ?? 0));
+function mergeEvent(machine, event) {
+  const live = event.telemetry ?? {};
+  const pick = (snake, camel) => live[camel] ?? live[snake] ?? machine.telemetry?.[snake];
+  return {
+    ...machine,
+    connection_status: event.connectionStatus ?? machine.connection_status,
+    operational_state: event.operationalState ?? machine.operational_state,
+    last_seen_at: event.lastSeenAt ?? event.last_seen_at ?? machine.last_seen_at,
+    telemetry: {
+      firmware_version: pick('firmware_version', 'firmwareVersion'),
+      restart_count: pick('restart_count', 'restartCount'),
+      free_heap: pick('free_heap', 'freeHeap'),
+      uptime_seconds: pick('uptime_seconds', 'uptimeSeconds'),
+      rssi: pick('rssi', 'rssi'),
+      carrier: pick('carrier', 'carrier'),
+      signal_type: pick('signal_type', 'signalType'),
+    },
+  };
 }
 
-function formatDate(value) {
-  if (!value) return '-';
-  return new Intl.DateTimeFormat('th-TH', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
-}
-
-function FieldGrid({ items }) {
+function Overview({ machine }) {
+  const { telemetry } = machine;
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map(([label, value]) => (
-        <div key={label} className="rounded-lg border border-cb-secondary/70 bg-white p-4">
-          <dt className="text-xs font-medium uppercase text-cb-ink-faint">{label}</dt>
-          <dd className="mt-1 break-words text-sm font-semibold text-cb-ink">{value ?? '-'}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-6">
+      <Card title="การขาย">
+        <Facts items={[
+          ['จำนวนที่ขาย', `${formatNumber(machine.sales_count)} รายการ`],
+          ['รายได้รวม', formatMoney(machine.total_revenue)],
+          ['ขายล่าสุด', machine.last_transaction_at ? formatDateTime(machine.last_transaction_at) : 'ยังไม่มีการขาย'],
+        ]} />
+      </Card>
+      <Card title="การทำงานของตู้">
+        <Facts items={[
+          ['ติดต่อล่าสุด', machine.last_seen_at ? formatDateTime(machine.last_seen_at) : 'ยังไม่เคยเชื่อมต่อ'],
+          ['เปิดเครื่องต่อเนื่อง', formatDuration(telemetry.uptime_seconds)],
+          ['จำนวนครั้งที่เริ่มใหม่', telemetry.restart_count],
+          ['เวอร์ชันเฟิร์มแวร์', telemetry.firmware_version],
+          ['ความแรงสัญญาณ', telemetry.rssi == null ? null : `${telemetry.rssi} dBm`],
+          ['เครือข่าย', [telemetry.carrier, telemetry.signal_type].filter(Boolean).join(' ') || null],
+          ['หน่วยความจำว่าง', telemetry.free_heap == null ? null : `${formatNumber(Math.round(telemetry.free_heap / 1024))} KB`],
+          ['รหัสตู้', machine.machine_uuid],
+        ]} />
+      </Card>
+    </div>
   );
 }
 
-// Badge สำหรับสถานะการลงทะเบียน
-const REG_BADGE = {
-  REGISTERED:   { label: 'ลงทะเบียนแล้ว',   cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', dot: 'bg-emerald-500' },
-  UNREGISTERED: { label: 'ยังไม่ลงทะเบียน', cls: 'bg-zinc-100 text-zinc-500 ring-zinc-200',          dot: 'bg-zinc-400'    },
-  PENDING:      { label: 'Pending',       cls: 'bg-amber-50 text-amber-700 ring-amber-200',        dot: 'bg-amber-400'   },
-};
+function MachineLogs({ machineUuid }) {
+  const [logs, setLogs] = useState(null);
+  const [error, setError] = useState(null);
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      setLogs((await fetchAdminLogs({ machineUuid, limit: 20 })).logs ?? []);
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [machineUuid]);
+  useEffect(() => { load(); }, [load]);
 
-function RegistrationBadge({ status }) {
-  const reg = REG_BADGE[status] ?? { label: status ?? 'Unknown', cls: 'bg-zinc-100 text-zinc-400 ring-zinc-200', dot: 'bg-zinc-300' };
+  if (error) return <ErrorState message={error} onRetry={load} />;
+  if (!logs) return <SkeletonList />;
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${reg.cls}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${reg.dot}`} />
-      {reg.label}
-    </span>
+    <Card title="20 รายการล่าสุด" actions={<Link to="/logs" className="ds-btn ds-btn-secondary ds-btn-sm">ดูประวัติทั้งหมด</Link>} flush>
+      {logs.length === 0 ? <EmptyState title="ยังไม่มีประวัติของตู้นี้" /> : (
+        <ul className="divide-y divide-line">
+          {logs.map((log) => (
+            <li key={log.id} className="flex flex-wrap justify-between gap-x-4 px-4 py-3">
+              <div>
+                <p className="font-medium">{actionLabel(log)}</p>
+                <p className="text-sm text-fg-secondary">{log.user?.email ?? 'ไม่ทราบผู้ดำเนินการ'}</p>
+              </div>
+              <p className="text-sm text-fg-muted">{formatDateTime(log.created_at)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function ServiceStatusDialog({ machine, onSaved, onClose }) {
+  const { addNotification } = useNotif();
+  const [status, setStatus] = useState(machine.service_status);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      await updateMachineStatusApi(machine.machine_uuid, status);
+      addNotification({ type: 'success', title: 'เปลี่ยนการให้บริการแล้ว', message: `${machine.name}: ${SERVICE[status].label}` });
+      onSaved(status);
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      title={`เปลี่ยนการให้บริการ ${machine.name}`}
+      confirmLabel="เปลี่ยนการให้บริการ"
+      busy={busy}
+      error={error}
+      confirmDisabled={status === machine.service_status}
+      onConfirm={save}
+      onClose={onClose}
+    >
+      <p>มีผลกับทุกช่องในตู้ ถ้าต้องการหยุดขายแค่บางช่อง ให้ปิดใช้งานช่องนั้นแทน</p>
+      <Select label="การให้บริการ" value={status} disabled={busy} onChange={(event) => setStatus(event.target.value)}>
+        {Object.entries(SERVICE).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+      </Select>
+    </ConfirmDialog>
   );
 }
 
 export default function MachineDetailPage() {
   const { machineUuid } = useParams();
-  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [machine, setMachine] = useState(null);
-  const [activeTab, setActiveTab] = useState('Overview');
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [logs, setLogs] = useState([]);
+  const [changingService, setChangingService] = useState(false);
+  const tab = TABS.some(({ value }) => value === params.get('tab')) ? params.get('tab') : 'slots';
 
   const load = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
       setMachine(await fetchMachine(machineUuid, { includeDeleted: true }));
     } catch (err) {
       setError(err.message);
-    } finally {
-      setLoading(false);
     }
   }, [machineUuid]);
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (activeTab !== 'Logs') return;
-    fetchAdminLogs({ machineUuid, limit: 20 })
-      .then((result) => setLogs(result.logs ?? []))
-      .catch(() => setLogs([]));
-  }, [activeTab, machineUuid]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [activeTab]);
-
   useMachineStream(machineUuid, (event) => {
-    if (event.type !== 'machine_status' && event.type !== 'connection_status' && event.type !== 'telemetry_update') return;
-    setMachine((prev) => {
-      if (!prev) return prev;
-      const updated = {
-        ...prev,
-        connection_status: event.connectionStatus ?? prev.connection_status,
-        connectionStatus: event.connectionStatus ?? prev.connectionStatus,
-        operational_state: (event.type === 'machine_status' || event.type === 'telemetry_update') && event.operationalState
-          ? event.operationalState
-          : prev.operational_state,
-        operationalState: (event.type === 'machine_status' || event.type === 'telemetry_update') && event.operationalState
-          ? event.operationalState
-          : prev.operationalState,
-        last_seen_at: event.lastSeenAt ?? event.last_seen_at ?? prev.last_seen_at,
-        lastSeenAt: event.lastSeenAt ?? event.last_seen_at ?? prev.lastSeenAt,
-      };
-
-      if (event.telemetry) {
-        updated.telemetry = {
-          ...(prev.telemetry || {}),
-          ...event.telemetry,
-          firmware_version: event.telemetry.firmwareVersion ?? event.telemetry.firmware_version ?? prev.telemetry?.firmware_version,
-          restart_count: event.telemetry.restartCount ?? event.telemetry.restart_count ?? prev.telemetry?.restart_count,
-          free_heap: event.telemetry.freeHeap ?? event.telemetry.free_heap ?? prev.telemetry?.free_heap,
-          uptime_seconds: event.telemetry.uptimeSeconds ?? event.telemetry.uptime_seconds ?? prev.telemetry?.uptime_seconds,
-          rssi: event.telemetry.rssi ?? prev.telemetry?.rssi,
-          carrier: event.telemetry.carrier ?? prev.telemetry?.carrier,
-          signal_type: event.telemetry.signalType ?? event.telemetry.signal_type ?? prev.telemetry?.signal_type,
-        };
-      }
-
-      return updated;
-    });
+    if (['machine_status', 'connection_status', 'telemetry_update'].includes(event.type)) {
+      setMachine((prev) => prev && mergeEvent(prev, event));
+    }
   });
 
-  const telemetry = machine?.telemetry ?? {};
-  const regStatus = machine?.registrationStatus ?? machine?.registration_status;
+  if (error) return <ErrorState title="เปิดข้อมูลตู้ไม่สำเร็จ" message={error} onRetry={load} />;
+  if (!machine) return <SkeletonList rows={4} className="h-24" />;
 
-  const overviewItems = useMemo(() => [
-    ['Machine name',        machine?.name],
-    ['Location',            machine?.location],
-    ['Service status',      machine?.serviceStatus ?? machine?.service_status],
-    ['Connection status',   machine?.connectionStatus ?? machine?.connection_status],
-    ['Operational state',   machine?.operationalState ?? machine?.operational_state],
-    ['Registration status', machine?.registrationStatus ?? machine?.registration_status],
-    ['Firmware',            telemetry.firmware_version],
-    ['Last seen',           formatDate(machine?.lastSeenAt ?? machine?.last_seen_at)],
-  ], [machine, telemetry]);
-
-  const telemetryItems = [
-    ['firmwareVersion', telemetry.firmware_version],
-    ['restartCount', telemetry.restart_count],
-    ['freeHeap', telemetry.free_heap],
-    ['uptimeSeconds', telemetry.uptime_seconds],
-    ['rssi', telemetry.rssi],
-    ['carrier', telemetry.carrier],
-    ['signalType', telemetry.signal_type],
-  ];
-
-  const salesItems = [
-    ['salesCount', machine?.salesCount ?? machine?.sales_count ?? 0],
-    ['totalRevenue', formatMoney(machine?.totalRevenue ?? machine?.total_revenue)],
-    ['lastTransactionAt', formatDate(machine?.lastTransactionAt ?? machine?.last_transaction_at)],
-  ];
+  const offline = machine.connection_status !== 'ONLINE';
 
   return (
-    <div className="min-h-screen cb-page-bg">
-      <Navbar />
-
-      <header className="cb-page-header px-4 py-5 sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate('/machines')}
-              className="cb-btn cb-btn-ghost mb-3 !px-4 !py-2 text-sm"
-            >
-              กลับไปหน้าตู้
-            </button>
-            <h1 className="text-2xl font-bold text-cb-ink">{machine?.name ?? 'Machine detail'}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <p className="text-sm text-cb-ink-soft">{machine?.location ?? machineUuid}</p>
-              {regStatus && <RegistrationBadge status={regStatus} />}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate(`/machines/${machineUuid}/edit`)}
-            className="cb-btn cb-btn-ghost text-sm"
-          >
-            <Edit size={16} />
-            Edit
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl p-4 pb-24 sm:p-6 sm:pb-24">
-        {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">{error}</div>}
-        {loading && <div className="h-72 animate-pulse rounded-lg bg-cb-secondary" />}
-        {!loading && machine && (
+    <>
+      <PageHeader
+        title={machine.name}
+        description={[machine.location, machine.province].filter(Boolean).join(', ')}
+        badges={(
           <>
-            <div className="mb-5 flex gap-2 overflow-x-auto border-b border-cb-secondary">
-              {TABS.map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`inline-flex min-h-10 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${activeTab === tab ? 'border-cb-primary-deep text-cb-primary-deep' : 'border-transparent text-cb-ink-soft hover:text-cb-ink'}`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-
-            {activeTab === 'Overview'  && <FieldGrid items={overviewItems} />}
-            {activeTab === 'Slots'     && <MachineDashboard embedded />}
-            {activeTab === 'Refill'    && <FillModePanel machineUuid={machineUuid} />}
-            {activeTab === 'Telemetry' && <FieldGrid items={telemetryItems} />}
-            {activeTab === 'Sales'     && <FieldGrid items={salesItems} />}
-            {activeTab === 'Logs'      && (
-              <div className="cb-panel">
-                {logs.length === 0 ? (
-                  <p className="p-4 text-sm text-cb-ink-soft">No logs found.</p>
-                ) : (
-                  <div className="divide-y divide-cb-secondary/60">
-                    {logs.map((log) => (
-                      <div key={log.id} className="p-4">
-                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="font-semibold text-cb-ink">{log.action}</p>
-                          <p className="text-xs text-cb-ink-faint">{formatDate(log.created_at)}</p>
-                        </div>
-                        {log.user?.email && <p className="mt-1 text-sm text-cb-ink-soft">{log.user.email}</p>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            {machine.is_deleted && <Badge tone="danger">ถูกลบ</Badge>}
+            <StatusBadge map={CONNECTION} value={machine.connection_status} />
+            <StatusBadge map={SERVICE} value={machine.service_status} />
+            <StatusBadge map={OPERATIONAL} value={machine.operational_state} />
           </>
         )}
-      </main>
-    </div>
+        actions={!machine.is_deleted && (
+          <>
+            <Button Icon={Power} onClick={() => setChangingService(true)}>เปลี่ยนการให้บริการ</Button>
+            <Link to="edit" className="ds-btn ds-btn-secondary"><Pencil aria-hidden="true" />แก้ไขข้อมูล</Link>
+          </>
+        )}
+      />
+
+      {machine.is_deleted && <Alert tone="warning" title="ตู้นี้ถูกลบแล้ว" className="mb-6">กู้คืนจากรายการตู้ก่อนจึงจะแก้ไขช่องหรือสั่งงานตู้ได้</Alert>}
+      {!machine.is_deleted && offline && (
+        <Alert tone="warning" title="ตู้ไม่ได้ออนไลน์" className="mb-6">
+          {machine.last_seen_at ? `ติดต่อครั้งล่าสุด ${formatDateTime(machine.last_seen_at)} ` : 'ตู้ยังไม่เคยเชื่อมต่อ '}
+          การแก้ไขช่องจะบันทึกในระบบ แต่ยังยืนยันไม่ได้ว่าตู้แสดงผลตามแล้ว
+        </Alert>
+      )}
+
+      <Tabs label="ข้อมูลของตู้" tabs={TABS} value={tab} onChange={(value) => setParams({ tab: value }, { replace: true })}>
+        {tab === 'slots' && <SlotManager machineUuid={machineUuid} connection={machine.connection_status} readOnly={machine.is_deleted} />}
+        {tab === 'refill' && (machine.is_deleted
+          ? <EmptyState title="สั่งงานตู้ที่ถูกลบไม่ได้" />
+          : <FillModePanel machineUuid={machineUuid} />)}
+        {tab === 'qr' && (machine.is_deleted
+          ? <EmptyState title="ตู้ที่ถูกลบไม่มี QR" />
+          : <MachineQr machine={machine} />)}
+        {tab === 'overview' && <Overview machine={machine} />}
+        {tab === 'logs' && <MachineLogs machineUuid={machineUuid} />}
+      </Tabs>
+
+      {changingService && (
+        <ServiceStatusDialog
+          machine={machine}
+          onSaved={(status) => setMachine((prev) => ({ ...prev, service_status: status }))}
+          onClose={() => setChangingService(false)}
+        />
+      )}
+    </>
   );
 }

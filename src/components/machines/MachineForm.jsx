@@ -1,256 +1,70 @@
-import { Save } from 'lucide-react';
 import { useState } from 'react';
+import { Save } from 'lucide-react';
+import { THAI_PROVINCES } from '../../lib/provinces';
+import { SERVICE } from '../../lib/status';
+import { Button, Card, Input, Select } from '../ui';
 
-const STATUSES = ['ACTIVE', 'INACTIVE', 'MAINTENANCE'];
+const toNumber = (value) => (value === '' ? null : Number(value));
 
-const THAI_PROVINCES = [
-  'กรุงเทพมหานคร',
-  'กระบี่',
-  'กาญจนบุรี',
-  'กาฬสินธุ์',
-  'กำแพงเพชร',
-  'ขอนแก่น',
-  'จันทบุรี',
-  'ฉะเชิงเทรา',
-  'ชลบุรี',
-  'ชัยนาท',
-  'ชัยภูมิ',
-  'ชุมพร',
-  'เชียงราย',
-  'เชียงใหม่',
-  'ตรัง',
-  'ตราด',
-  'ตาก',
-  'นครนายก',
-  'นครปฐม',
-  'นครพนม',
-  'นครราชสีมา',
-  'นครศรีธรรมราช',
-  'นครสวรรค์',
-  'นนทบุรี',
-  'นราธิวาส',
-  'น่าน',
-  'บึงกาฬ',
-  'บุรีรัมย์',
-  'ปทุมธานี',
-  'ประจวบคีรีขันธ์',
-  'ปราจีนบุรี',
-  'ปัตตานี',
-  'พระนครศรีอยุธยา',
-  'พังงา',
-  'พัทลุง',
-  'พิจิตร',
-  'พิษณุโลก',
-  'เพชรบุรี',
-  'เพชรบูรณ์',
-  'แพร่',
-  'พะเยา',
-  'ภูเก็ต',
-  'มหาสารคาม',
-  'มุกดาหาร',
-  'แม่ฮ่องสอน',
-  'ยะลา',
-  'ยโสธร',
-  'ร้อยเอ็ด',
-  'ระนอง',
-  'ระยอง',
-  'ราชบุรี',
-  'ลพบุรี',
-  'ลำปาง',
-  'ลำพูน',
-  'เลย',
-  'ศรีสะเกษ',
-  'สกลนคร',
-  'สงขลา',
-  'สตูล',
-  'สมุทรปราการ',
-  'สมุทรสงคราม',
-  'สมุทรสาคร',
-  'สระแก้ว',
-  'สระบุรี',
-  'สิงห์บุรี',
-  'สุโขทัย',
-  'สุพรรณบุรี',
-  'สุราษฎร์ธานี',
-  'สุรินทร์',
-  'หนองคาย',
-  'หนองบัวลำภู',
-  'อ่างทอง',
-  'อำนาจเจริญ',
-  'อุดรธานี',
-  'อุตรดิตถ์',
-  'อุทัยธานี',
-  'อุบลราชธานี',
-];
-
-function valueOf(machine, key, fallback = '') {
-  if (!machine) return fallback;
-  if (machine[key] !== undefined) return machine[key] ?? fallback;
-  return machine.telemetry?.[key] ?? fallback;
-}
-
-export default function MachineForm({
-  initialMachine,
-  submitting,
-  submitLabel = 'Save',
-  onSubmit,
-}) {
-  const [initial] = useState(() => ({
-    name: valueOf(initialMachine, 'name'),
-    location: valueOf(initialMachine, 'location'),
-    status: valueOf(initialMachine, 'service_status', 'ACTIVE'),
-    province: valueOf(initialMachine, 'province'),
-    firmware_version: valueOf(initialMachine, 'firmware_version'),
-    carrier: valueOf(initialMachine, 'carrier'),
-    signal_type: valueOf(initialMachine, 'signal_type'),
-    latitude: valueOf(initialMachine, 'latitude'),
-    longitude: valueOf(initialMachine, 'longitude'),
-  }));
-
-  const [form, setForm] = useState(initial);
-
-  function update(field, value) {
-    setForm((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  }
+export default function MachineForm({ initialMachine, submitting, submitLabel, onSubmit }) {
+  const [form, setForm] = useState(() => {
+    const machine = initialMachine ?? {};
+    const telemetry = machine.telemetry ?? {};
+    return {
+      name: machine.name ?? '',
+      location: machine.location ?? '',
+      status: machine.service_status ?? 'ACTIVE',
+      province: machine.province ?? '',
+      latitude: machine.latitude ?? '',
+      longitude: machine.longitude ?? '',
+      firmware_version: telemetry.firmware_version ?? '',
+      carrier: telemetry.carrier ?? '',
+      signal_type: telemetry.signal_type ?? '',
+    };
+  });
+  const bind = (field) => ({
+    value: form[field],
+    onChange: (event) => setForm((prev) => ({ ...prev, [field]: event.target.value })),
+  });
 
   function handleSubmit(event) {
     event.preventDefault();
-
+    const { firmware_version, carrier, signal_type, latitude, longitude, ...rest } = form;
     onSubmit({
-      name: form.name,
-      location: form.location,
-      status: form.status,
-      province: form.province,
-      latitude: form.latitude === '' ? null : Number(form.latitude),
-      longitude: form.longitude === '' ? null : Number(form.longitude),
-      telemetry: {
-        firmware_version: form.firmware_version,
-        carrier: form.carrier,
-        signal_type: form.signal_type,
-      },
+      ...rest,
+      latitude: toNumber(latitude),
+      longitude: toNumber(longitude),
+      telemetry: { firmware_version, carrier, signal_type },
     });
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="cb-panel p-5"
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="cb-field-label">
-          Machine name
-          <input
-            className="cb-input"
-            value={form.name}
-            onChange={(e) => update('name', e.target.value)}
-            required
-          />
-        </label>
-
-        <label className="cb-field-label">
-          Service status
-          <select
-            className="cb-select w-full"
-            value={form.status}
-            onChange={(e) => update('status', e.target.value)}
-          >
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="cb-field-label sm:col-span-2">
-          Location
-          <input
-            className="cb-input"
-            value={form.location}
-            onChange={(e) => update('location', e.target.value)}
-            required
-          />
-        </label>
-
-        <label className="cb-field-label">
-          Province
-          <select
-            className="cb-select w-full"
-            value={form.province}
-            onChange={(e) => update('province', e.target.value)}
-          >
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <Card title="ข้อมูลตู้">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="ชื่อตู้" required {...bind('name')} />
+          <Select label="การให้บริการ" {...bind('status')}>
+            {Object.entries(SERVICE).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+          <Input label="ที่ตั้ง" required className="sm:col-span-2" {...bind('location')} />
+          <Select label="จังหวัด" {...bind('province')}>
             <option value="">เลือกจังหวัด</option>
-            {THAI_PROVINCES.map((province) => (
-              <option key={province} value={province}>
-                {province}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="cb-field-label">
-          Firmware version
-          <input
-            className="cb-input"
-            value={form.firmware_version}
-            onChange={(e) => update('firmware_version', e.target.value)}
-          />
-        </label>
-
-        <label className="cb-field-label">
-          Carrier
-          <input
-            className="cb-input"
-            value={form.carrier}
-            onChange={(e) => update('carrier', e.target.value)}
-          />
-        </label>
-
-        <label className="cb-field-label">
-          Signal type
-          <input
-            className="cb-input"
-            value={form.signal_type}
-            onChange={(e) => update('signal_type', e.target.value)}
-          />
-        </label>
-
-        <label className="cb-field-label">
-          Latitude
-          <input
-            type="number"
-            step="any"
-            className="cb-input"
-            value={form.latitude}
-            onChange={(e) => update('latitude', e.target.value)}
-          />
-        </label>
-
-        <label className="cb-field-label">
-          Longitude
-          <input
-            type="number"
-            step="any"
-            className="cb-input"
-            value={form.longitude}
-            onChange={(e) => update('longitude', e.target.value)}
-          />
-        </label>
-      </div>
-
-      <div className="mt-5 flex justify-end">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="cb-btn cb-btn-primary text-sm"
-        >
-          <Save size={16} />
-          {submitting ? 'Saving...' : submitLabel}
-        </button>
-      </div>
+            {THAI_PROVINCES.map((name) => <option key={name}>{name}</option>)}
+          </Select>
+          <div className="grid grid-cols-2 gap-4">
+            <Input label="ละติจูด" type="number" step="any" {...bind('latitude')} />
+            <Input label="ลองจิจูด" type="number" step="any" {...bind('longitude')} />
+          </div>
+        </div>
+      </Card>
+      <Card title="อุปกรณ์และเครือข่าย" description="เว้นว่างได้ ตู้จะรายงานค่าเองเมื่อเชื่อมต่อ">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Input label="เวอร์ชันเฟิร์มแวร์" {...bind('firmware_version')} />
+          <Input label="ผู้ให้บริการเครือข่าย" {...bind('carrier')} />
+          <Input label="ชนิดสัญญาณ" {...bind('signal_type')} />
+        </div>
+      </Card>
+      <Button type="submit" variant="primary" size="lg" Icon={Save} loading={submitting}>{submitLabel}</Button>
     </form>
   );
 }

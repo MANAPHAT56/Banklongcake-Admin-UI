@@ -1,257 +1,75 @@
-import { useMemo, useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, DoorOpen, Loader2, X } from 'lucide-react';
-import { openSlotApi, openSlotsApi, fetchMachineSlots } from '../api/adminApi';
-import { useMachineStream } from '../hooks/useMachineStream';
+import { useState } from 'react';
+import { LockOpen } from 'lucide-react';
+import { openSlotApi, openSlotsApi } from '../api/adminApi';
+import { useMachineSlots } from '../hooks/useMachineSlots';
+import { useNotif } from '../NotifContext';
+import SlotGrid, { SLOT_COUNT } from './slots/SlotGrid';
+import { Button, Card, ConfirmDialog, ErrorState, Skeleton } from './ui';
 
-const SLOT_COUNT = 12;
+const ALL_SLOTS = Array.from({ length: SLOT_COUNT }, (_, index) => index + 1);
 
+/** เลือกหลายช่องเพื่อปลดล็อกประตูตอนเติมสินค้า */
 export default function FillModePanel({ machineUuid }) {
+  const { addNotification } = useNotif();
+  const { slots, loading, error, reload } = useMachineSlots(machineUuid);
+  const [selected, setSelected] = useState([]);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [selectMode, setSelectMode] = useState(false);
-  const [selectedSlots, setSelectedSlots] = useState(() => new Set());
-  const [confirmAllOpen, setConfirmAllOpen] = useState(false);
+  const [openError, setOpenError] = useState(null);
 
-  const [data, setData] = useState(null);
-  const [loadingSlots, setLoadingSlots] = useState(true);
+  const toggle = (number) => setSelected((prev) => (
+    prev.includes(number) ? prev.filter((item) => item !== number) : [...prev, number].sort((a, b) => a - b)
+  ));
 
-  const loadSlots = useCallback(async () => {
+  async function open() {
+    setBusy(true);
+    setOpenError(null);
     try {
-      setLoadingSlots(true);
-      const result = await fetchMachineSlots(machineUuid);
-      setData(result);
+      if (selected.length === 1) await openSlotApi(machineUuid, selected[0]);
+      else await openSlotsApi(machineUuid, selected);
+      addNotification({ type: 'success', title: `ส่งคำสั่งปลดล็อก ${selected.length} ช่องแล้ว`, message: 'ตรวจที่ตู้ว่าประตูเปิดจริง' });
+      setSelected([]);
+      setConfirming(false);
     } catch (err) {
-      console.error('Failed to load slots:', err);
-    } finally {
-      setLoadingSlots(false);
-    }
-  }, [machineUuid]);
-
-  useEffect(() => {
-    loadSlots();
-  }, [loadSlots]);
-
-  useMachineStream(machineUuid, (event) => {
-    if (event.type === 'stock_update') {
-      setData((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          slots: prev.slots.map((s) =>
-            s.slot_number === event.slotNumber
-              ? { ...s, stock_quantity: event.stock }
-              : s
-          ),
-        };
-      });
-    }
-  });
-
-  const selectedList = useMemo(
-    () => Array.from(selectedSlots).sort((a, b) => a - b),
-    [selectedSlots],
-  );
-
-  const showSuccess = (message) => {
-    setSuccessMessage(message);
-    window.setTimeout(() => setSuccessMessage(''), 4000);
-  };
-
-  const toggleSlot = (slotNumber) => {
-    if (!selectMode) return;
-    setSelectedSlots((current) => {
-      const next = new Set(current);
-      if (next.has(slotNumber)) next.delete(slotNumber);
-      else next.add(slotNumber);
-      return next;
-    });
-  };
-
-  const openSlots = async (slotNumbers) => {
-    try {
-      setBusy(true);
-      setError(null);
-      const uniqueSlots = Array.from(new Set(slotNumbers)).sort((a, b) => a - b);
-
-      if (uniqueSlots.length === 1) {
-        await openSlotApi(machineUuid, uniqueSlots[0]);
-      } else if (uniqueSlots.length > 1) {
-        await openSlotsApi(machineUuid, uniqueSlots);
-      }
-
-      setSelectedSlots(new Set());
-      setSelectMode(false);
-      setConfirmAllOpen(false);
-      showSuccess(`ส่งคำสั่งเปิด ${uniqueSlots.length} ช่องแล้ว`);
-    } catch (err) {
-      setError(err.message);
+      setOpenError(err.message);
     } finally {
       setBusy(false);
     }
-  };
+  }
+
+  if (loading) return <Skeleton className="h-[36rem]" />;
+  if (error && !slots.length) return <ErrorState message={error} onRetry={reload} />;
 
   return (
-    <section className="space-y-4">
-      {error && (
-        <div className="cb-alert cb-alert-error">
-          {error}
-          <button type="button" onClick={() => setError(null)} className="ml-3 font-semibold underline">
-            ปิด
-          </button>
-        </div>
-      )}
-
-      {successMessage && (
-        <div className="cb-alert cb-alert-success font-medium">
-          <CheckCircle2 size={18} />
-          {successMessage}
-        </div>
-      )}
-
-      <div className="cb-panel p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-base font-semibold text-cb-ink">เปิดช่องจ่ายสินค้า</h3>
-            {selectMode ? (
-              <p className="mt-1 text-sm text-cb-ink-soft">จิ้มช่องที่ต้องการเปิด (เลือกได้หลายช่อง)</p>
-            ) : (
-              <p className="mt-1 text-sm text-cb-ink-soft">ดูสถานะสินค้าและกดเลือกเปิดช่อง</p>
-            )}
-          </div>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <SlotGrid slots={slots} isSelected={(number) => selected.includes(number)} onSelect={toggle} disabled={busy} />
+      <Card title="ปลดล็อกประตูเพื่อเติมสินค้า">
+        <div className="space-y-4">
+          <p className="text-fg-secondary">กดเลือกช่องบนแผงตู้ได้หลายช่อง ระบบจะปลดล็อกทีละช่องตามลำดับ</p>
+          <p role="status" className="font-semibold">{selected.length ? `เลือกช่อง ${selected.join(', ')}` : 'ยังไม่ได้เลือกช่อง'}</p>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectMode((v) => !v);
-                setSelectedSlots(new Set());
-              }}
-              disabled={busy}
-              className="cb-btn cb-btn-ghost !px-4 !py-2 text-sm"
-            >
-              {selectMode ? <X size={16} /> : <DoorOpen size={16} />}
-              {selectMode ? 'ยกเลิก' : 'เลือกเปิดช่อง'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmAllOpen(true)}
-              disabled={busy}
-              className="cb-btn cb-btn-primary !px-4 !py-2 text-sm"
-            >
-              <DoorOpen size={16} />
-              เปิดช่องทั้งหมด
-            </button>
+            <Button onClick={() => setSelected(ALL_SLOTS)} disabled={selected.length === SLOT_COUNT}>เลือกทุกช่อง</Button>
+            <Button variant="ghost" onClick={() => setSelected([])} disabled={!selected.length}>ล้างที่เลือก</Button>
           </div>
+          <Button variant="primary" Icon={LockOpen} disabled={!selected.length} onClick={() => { setOpenError(null); setConfirming(true); }} className="w-full">
+            ปลดล็อก {selected.length} ช่อง
+          </Button>
+          <p className="text-sm text-fg-secondary">เติมเสร็จแล้ว ปรับจำนวนในแท็บช่องสินค้า</p>
         </div>
+      </Card>
 
-        <div className="mt-6">
-          {loadingSlots ? (
-            <p className="text-sm text-cb-ink-soft">กำลังโหลดข้อมูลช่อง...</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {Array.from({ length: SLOT_COUNT }, (_, i) => i + 1).map((slotNumber) => {
-                const selected = selectedSlots.has(slotNumber);
-                const slot = data?.slots?.find((s) => s.slot_number === slotNumber);
-                const isRegistered = Boolean(slot?.product);
-                const stock = slot?.stock_quantity ?? 0;
-                const outOfStock = isRegistered && stock <= 0;
-                
-                return (
-                  <button
-                    key={slotNumber}
-                    type="button"
-                    onClick={() => toggleSlot(slotNumber)}
-                    disabled={busy || !selectMode}
-                    className={`relative flex flex-col items-start justify-between rounded-lg border p-3 text-left transition disabled:opacity-80 ${
-                      selected
-                        ? 'border-cb-primary-deep bg-cb-primary-deep text-white ring-2 ring-cb-primary-soft'
-                        : selectMode
-                        ? 'border-cb-secondary/70 bg-white text-cb-ink hover:border-cb-primary hover:bg-cb-bg-soft cursor-pointer'
-                        : 'border-cb-secondary/70 bg-white text-cb-ink cursor-default'
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between">
-                      <span className="text-sm font-bold">ช่อง {slotNumber}</span>
-                      {outOfStock && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                          selected ? 'bg-red-500 text-white' : 'bg-red-100 text-red-700'
-                        }`}>
-                          ของหมด
-                        </span>
-                      )}
-                    </div>
-                    
-                    <div className="mt-2 w-full">
-                      {isRegistered ? (
-                        <>
-                          <div className={`text-xs truncate font-medium ${selected ? 'text-white' : 'text-cb-ink'}`}>
-                            {slot.product.name}
-                          </div>
-                          <div className={`text-xs mt-0.5 ${selected ? 'text-white/80' : 'text-cb-ink-soft'}`}>
-                            คงเหลือ {stock} ชิ้น
-                          </div>
-                        </>
-                      ) : (
-                        <div className={`text-xs italic ${selected ? 'text-white/80' : 'text-cb-ink-faint'}`}>
-                          ยังไม่ลงทะเบียน
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {selectMode && selectedList.length > 0 && (
-          <div className="mt-6 flex flex-col gap-3 rounded-xl border border-cb-secondary bg-cb-bg-soft p-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium text-cb-ink">
-              เลือกแล้ว: ช่อง {selectedList.join(', ')}
-            </p>
-            <button
-              type="button"
-              onClick={() => openSlots(selectedList)}
-              disabled={busy}
-              className="cb-btn cb-btn-primary !px-4 !py-2 text-sm"
-            >
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-              ยืนยันเปิด {selectedList.length} ช่อง
-            </button>
-          </div>
-        )}
-      </div>
-
-      {confirmAllOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="p-6">
-              <h3 className="text-lg font-bold text-cb-ink">ยืนยันเปิดทั้งหมด?</h3>
-              <p className="mt-2 text-sm leading-relaxed text-cb-ink-soft">
-                ระบบจะส่งคำสั่งเปิดช่องจ่ายทั้งหมด {SLOT_COUNT} ช่อง เรียงทีละช่อง
-              </p>
-            </div>
-            <div className="flex gap-3 bg-cb-bg-soft px-6 py-4">
-              <button
-                type="button"
-                onClick={() => setConfirmAllOpen(false)}
-                className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                onClick={() => openSlots(Array.from({ length: SLOT_COUNT }, (_, i) => i + 1))}
-                disabled={busy}
-                className="cb-btn cb-btn-primary flex-1 !py-2.5 text-sm"
-              >
-                {busy ? <Loader2 size={16} className="animate-spin inline mr-1" /> : null}
-                ยืนยัน
-              </button>
-            </div>
-          </div>
-        </div>
+      {confirming && (
+        <ConfirmDialog
+          title={`ปลดล็อกประตู ${selected.length} ช่อง`}
+          confirmLabel={`ปลดล็อก ${selected.length} ช่อง`}
+          busy={busy}
+          error={openError}
+          onConfirm={open}
+          onClose={() => setConfirming(false)}
+        >
+          <p>ช่อง {selected.join(', ')} จะปลดล็อกที่ตู้จริงทันที ใช้เมื่อมีคนอยู่ที่ตู้เท่านั้น</p>
+        </ConfirmDialog>
       )}
-    </section>
+    </div>
   );
 }

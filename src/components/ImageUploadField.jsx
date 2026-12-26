@@ -1,53 +1,40 @@
-// ImageUploadField.jsx — Cake Bin themed (props/logic unchanged)
-import { useRef } from 'react';
-import { ImagePlus, Loader2 } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
+import { Input, ProductImage } from './ui';
 
-export default function ImageUploadField({ previewUrl, onFileSelect, uploading, error }) {
-  const inputRef = useRef(null);
+/** เลือกไฟล์หรือวาง URL อย่างใดอย่างหนึ่ง การอัปโหลดเกิดตอนกดบันทึก */
+export default function ImageUploadField({ url, file, onUrlChange, onFileChange, disabled }) {
+  const id = useId();
+  const [preview, setPreview] = useState(null);
+
+  useEffect(() => {
+    if (!file) { setPreview(null); return undefined; }
+    const objectUrl = URL.createObjectURL(file);
+    setPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
 
   return (
-    <div className="space-y-2">
-      <label className="block text-sm font-bold text-cb-ink">รูปสินค้า 🍰</label>
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="h-32 w-32 flex-shrink-0 self-center overflow-hidden rounded-3xl border-2 border-dashed border-cb-secondary bg-cb-bg-soft sm:h-28 sm:w-28 sm:self-start">
-          {previewUrl ? (
-            <img src={previewUrl} alt="Preview" className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-cb-ink-faint">
-              <ImagePlus className="h-6 w-6" />
-              <span className="text-[10px] font-medium">ยังไม่มีรูป</span>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-1 flex-col gap-2">
+    <fieldset className="space-y-3">
+      <legend className="ds-label">รูปสินค้า</legend>
+      <div className="flex items-center gap-4">
+        <ProductImage src={preview ?? url} className="size-24" />
+        <div className="min-w-0">
           <input
-            ref={inputRef}
+            id={id}
             type="file"
             accept="image/png,image/jpeg,image/webp"
-            disabled={uploading}
-            onChange={(e) => onFileSelect(e.target.files?.[0] ?? null)}
-            className="sr-only"
+            disabled={disabled}
+            onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+            className="peer sr-only"
           />
-
-          <button
-            type="button"
-            disabled={uploading}
-            onClick={() => inputRef.current?.click()}
-            className="cb-btn cb-btn-secondary touch-manipulation disabled:opacity-60"
-          >
-            {uploading
-              ? (<><Loader2 className="h-4 w-4 animate-spin" /> กำลังอัปโหลด...</>)
-              : (<><ImagePlus className="h-4 w-4" /> เลือกรูปภาพ</>)}
-          </button>
-
-          <p className="text-xs text-cb-ink-faint">PNG, JPG, WEBP · max ~5MB</p>
-
-          {uploading && <p className="text-sm text-cb-primary-deep">กำลังอัปโหลดไป S3...</p>}
-          {error      && <p className="text-sm text-cb-error">{error}</p>}
+          <label htmlFor={id} className="ds-btn ds-btn-secondary cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-info">
+            <ImagePlus aria-hidden="true" />{preview || url ? 'เปลี่ยนรูป' : 'เลือกรูป'}
+          </label>
+          <p className="ds-hint">{file ? file.name : 'PNG, JPG หรือ WEBP แนะนำ 800 × 800 พิกเซล'}</p>
         </div>
       </div>
-    </div>
+      {!file && <Input label="หรือใส่ลิงก์รูป" type="url" value={url} disabled={disabled} onChange={(event) => onUrlChange(event.target.value)} />}
+    </fieldset>
   );
 }

@@ -1,549 +1,208 @@
-import { useEffect, useState, useRef } from 'react';
-import { fetchProducts, deleteProduct, restoreProduct, createProduct, updateProduct, uploadFileToS3 } from '../api/adminApi';
-import Navbar from './Navbar';
+import { useCallback, useEffect, useState } from 'react';
+import { Package, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { createProduct, deleteProduct, fetchProducts, restoreProduct, updateProduct, uploadFileToS3 } from '../api/adminApi';
+import { formatMoney, formatNumber } from '../lib/format';
+import { useNotif } from '../NotifContext';
+import ImageUploadField from './ImageUploadField';
+import {
+  Alert, Badge, Button, Card, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, Facts, IconButton, Input, PageHeader, Pagination, ProductImage, SearchInput, Select, SkeletonList, Textarea,
+} from './ui';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const LIMIT = 12;
+const SORTS = [
+  ['created_at:desc', 'เพิ่มล่าสุด'],
+  ['sales_count:desc', 'ขายดีที่สุด'],
+  ['total_revenue:desc', 'รายได้สูงสุด'],
+  ['price:asc', 'ราคาต่ำไปสูง'],
+  ['price:desc', 'ราคาสูงไปต่ำ'],
+  ['name:asc', 'ชื่อ'],
+];
 
-function formatMoney(value) {
-  return Number(value ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-}
-
-// ─── Pagination ───────────────────────────────────────────────────────────────
-
-function Pagination({ page, totalPages, total, limit, onChange }) {
-  if (totalPages <= 1) return null;
-
-  const from = (page - 1) * limit + 1;
-  const to   = Math.min(page * limit, total);
-
-  const pages = Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-    if (totalPages <= 5) return i + 1;
-    if (page <= 3) return i + 1;
-    if (page >= totalPages - 2) return totalPages - 4 + i;
-    return page - 2 + i;
-  });
-
-  const btnBase =
-    'cb-icon-btn !h-9 !w-9 text-sm disabled:opacity-30';
-
-  return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mt-8 pb-32 sm:pb-8">
-      <p className="text-sm text-cb-ink-soft">
-        แสดง <span className="font-medium text-cb-ink">{from}–{to}</span> จาก{' '}
-        <span className="font-medium text-cb-ink">{total.toLocaleString()}</span> รายการ
-      </p>
-      <div className="flex items-center gap-1">
-        <button type="button" onClick={() => onChange(1)} disabled={page === 1} className={btnBase}>«</button>
-        <button type="button" onClick={() => onChange(page - 1)} disabled={page === 1} className={btnBase}>‹</button>
-
-        {pages.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => onChange(p)}
-            className={`rounded-xl min-w-[34px] px-2.5 py-1.5 text-sm font-medium transition-colors
-              ${p === page ? 'cb-btn cb-btn-primary !min-h-9 !px-3 !py-1.5' : 'text-cb-ink-soft hover:bg-cb-bg-soft'}`}
-          >
-            {p}
-          </button>
-        ))}
-
-        <button type="button" onClick={() => onChange(page + 1)} disabled={page === totalPages} className={btnBase}>›</button>
-        <button type="button" onClick={() => onChange(totalPages)} disabled={page === totalPages} className={btnBase}>»</button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Edit / Create Modal ──────────────────────────────────────────────────────
-
-function ProductModal({ product, onClose, onSaved }) {
-  const isEdit = Boolean(product);
+function ProductDialog({ product, onClose, onSaved }) {
   const [form, setForm] = useState({
-    name:        product?.name        ?? '',
-    price:       product?.price       ?? '',
-    description: product?.description ?? '',
-    image_url:   product?.image_url   ?? '',
+    name: product?.name ?? '', price: product?.price ?? '', description: product?.description ?? '', image_url: product?.image_url ?? '',
   });
-  const [imageFile, setImageFile] = useState(null);
-  const [preview,   setPreview]   = useState(product?.image_url ?? null);
-  const [saving,    setSaving]    = useState(false);
-  const [error,     setError]     = useState(null);
-  const fileRef = useRef();
+  const [file, setFile] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const set = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-
-  const handleFile = (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setImageFile(f);
-    setPreview(URL.createObjectURL(f));
-  };
-
-  const handleSubmit = async () => {
-    if (!form.name.trim()) return setError('กรุณากรอกชื่อสินค้า');
-    if (!form.price || isNaN(Number(form.price))) return setError('กรุณากรอกราคาที่ถูกต้อง');
+  async function submit(event) {
+    event.preventDefault();
+    if (!form.name.trim()) { setError('ใส่ชื่อสินค้าก่อนบันทึก'); return; }
+    setSaving(true);
+    setError(null);
     try {
-      setSaving(true);
-      setError(null);
-      let imageUrl = form.image_url;
-      if (imageFile) imageUrl = await uploadFileToS3(imageFile);
       const payload = {
-        name:        form.name.trim(),
-        price:       Number(form.price),
+        name: form.name.trim(),
+        price: Number(form.price),
         description: form.description.trim(),
-        image_url:   imageUrl,
+        image_url: file ? await uploadFileToS3(file) : form.image_url,
       };
-      if (isEdit) await updateProduct(product.id, payload);
+      if (product) await updateProduct(product.id, payload);
       else await createProduct(payload);
-      onSaved();
+      onSaved(payload.name);
     } catch (err) {
-      setError(err.message || 'บันทึกไม่สำเร็จ');
-    } finally {
+      setError(err.message);
       setSaving(false);
     }
-  };
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-cb-secondary/40 px-6 py-4">
-          <h2 className="text-base font-semibold text-cb-ink">
-            {isEdit ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่'}
-          </h2>
-          <button onClick={onClose} className="cb-icon-btn !h-9 !w-9">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">รูปภาพสินค้า</label>
-            <div
-              onClick={() => fileRef.current?.click()}
-              className="group relative flex h-36 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-cb-secondary bg-cb-bg-soft transition-colors hover:border-cb-primary hover:bg-cb-secondary/50"
-            >
-              {preview ? (
-                <>
-                  <img src={preview} alt="preview" className="h-full w-full object-contain p-2" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                    <span className="text-xs font-medium text-white">เปลี่ยนรูป</span>
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col items-center gap-2 text-cb-ink-faint">
-                  <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span className="text-xs">คลิกเพื่ออัปโหลดรูปภาพ</span>
-                </div>
-              )}
-            </div>
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
-<p className="mt-1 text-xs text-red-500 font-medium">⚠️ แนะนำรูปภาพขนาด 800 × 800 พิกเซล (1:1) เพื่อผลลัพธ์ที่ดีที่สุด</p>
-<p className="mt-0.5 text-xs text-cb-ink-faint">หรือใส่ URL รูปภาพด้านล่าง</p>
-            <input
-              type="url"
-              placeholder="https://example.com/image.jpg"
-              value={form.image_url}
-              onChange={set('image_url')}
-              onBlur={(e) => { if (e.target.value && !imageFile) setPreview(e.target.value); }}
-              className="cb-input mt-1 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">ชื่อสินค้า <span className="text-red-500">*</span></label>
-            <input type="text" placeholder="กรอกชื่อสินค้า" value={form.name} onChange={set('name')}
-              className="cb-input text-sm" />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">ราคา (฿) <span className="text-red-500">*</span></label>
-            <input type="number" placeholder="0.00" value={form.price} onChange={set('price')} min={0} step={0.01}
-              className="cb-input text-sm" />
-          </div>
-          {isEdit && (
-            <div className="rounded-xl border border-cb-secondary/70 bg-cb-bg-soft/70 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-cb-primary-deep">Sales Analytics</p>
-              <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-cb-ink-soft">Total Sold</dt>
-                  <dd className="font-bold text-cb-ink">{product.sales_count ?? 0}</dd>
-                </div>
-                <div>
-                  <dt className="text-cb-ink-soft">Total Revenue</dt>
-                  <dd className="font-bold text-cb-primary-deep">฿{formatMoney(product.total_revenue)}</dd>
-                </div>
-                <div className="col-span-2">
-                  <dt className="text-cb-ink-soft">Current Price</dt>
-                  <dd className="font-semibold text-cb-ink">฿{formatMoney(product.price)}</dd>
-                </div>
-              </dl>
-            </div>
-          )}
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-cb-ink-soft">คำอธิบายสินค้า</label>
-            <textarea placeholder="อธิบายสินค้าเพิ่มเติม..." value={form.description} onChange={set('description')} rows={3}
-              className="cb-input min-h-24 resize-none text-sm" />
-          </div>
-          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 border border-red-100">{error}</p>}
-        </div>
-        <div className="flex items-center justify-end gap-2 border-t border-cb-secondary/40 px-6 py-4">
-          <button onClick={onClose} disabled={saving}
-            className="cb-btn cb-btn-ghost !px-4 !py-2 text-sm">
-            ยกเลิก
-          </button>
-          <button onClick={handleSubmit} disabled={saving}
-            className="cb-btn cb-btn-primary !px-4 !py-2 text-sm">
-            {saving && (
-              <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-            )}
-            {saving ? 'กำลังบันทึก...' : isEdit ? 'บันทึกการแก้ไข' : 'สร้างสินค้า'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog
+      wide
+      title={product ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'}
+      busy={saving}
+      onClose={onClose}
+      footer={(
+        <>
+          <Button onClick={onClose} disabled={saving}>ยกเลิก</Button>
+          <Button type="submit" form="product-form" variant="primary" loading={saving}>{product ? 'บันทึกสินค้า' : 'เพิ่มสินค้า'}</Button>
+        </>
+      )}
+    >
+      <form id="product-form" onSubmit={submit} className="space-y-4">
+        <Input label="ชื่อสินค้า" required value={form.name} onChange={set('name')} />
+        <Input label="ราคา (บาท)" required type="number" min="0" step="0.01" value={form.price} onChange={set('price')} />
+        <Textarea label="คำอธิบาย" value={form.description} onChange={set('description')} />
+        <ImageUploadField url={form.image_url} file={file} disabled={saving} onFileChange={setFile} onUrlChange={(value) => setForm((prev) => ({ ...prev, image_url: value }))} />
+        {product && <Facts className="grid-cols-2 border-t border-line pt-4" items={[['ขายแล้ว', `${formatNumber(product.sales_count)} ชิ้น`], ['รายได้รวม', formatMoney(product.total_revenue)]]} />}
+        {error && <Alert tone="danger">{error}</Alert>}
+      </form>
+    </Dialog>
   );
 }
-
-// ─── Product Card ─────────────────────────────────────────────────────────────
-
-function ProductCard({ product, onEdit, onDelete, onRestore }) {
-  return (
-    <div className={`group flex flex-col overflow-hidden rounded-2xl border border-cb-secondary/60 bg-white shadow-[var(--shadow-cb-sm)] shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 ${
-      product.is_deleted ? 'border-red-200 opacity-60' : 'border-slate-150'
-    }`}>
-      <div className="relative overflow-hidden bg-cb-bg-soft h-40">
-        {product.image_url ? (
-          <img src={product.image_url} alt={product.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <svg className="h-10 w-10 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-        )}
-        {product.is_deleted && (
-          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
-            ถูกลบ
-          </span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col p-3 gap-1">
-        <p className="text-sm font-semibold text-cb-ink line-clamp-1 leading-snug">{product.name}</p>
-        <p className="text-[11px] text-cb-ink-faint line-clamp-2 leading-relaxed flex-1">
-          {product.description || 'ไม่มีคำอธิบาย'}
-        </p>
-        <div className="mt-2 space-y-1 text-[11px] text-cb-ink-soft">
-          <p>ขายแล้ว <span className="font-semibold text-cb-ink">{product.sales_count ?? 0}</span> ชิ้น</p>
-          <p>รายได้รวม <span className="font-semibold text-cb-primary-deep">฿{formatMoney(product.total_revenue)}</span></p>
-        </div>
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-base font-bold text-cb-primary-deep tracking-tight">฿{formatMoney(product.price)}</span>
-          <div className="flex gap-0.5">
-            {product.is_deleted ? (
-              <button onClick={() => onRestore(product.id)}
-                className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-emerald-600 border border-emerald-200 hover:bg-emerald-50 transition-colors">
-                <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                กู้คืน
-              </button>
-            ) : (
-              <>
-                <button onClick={() => onEdit(product)} className="rounded-md p-1.5 text-cb-ink-faint hover:bg-cb-bg-soft hover:text-cb-primary-deep transition-colors" title="แก้ไข">
-                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                  </svg>
-                </button>
-                <button onClick={() => onDelete(product.id)} className="rounded-md p-1.5 text-cb-ink-faint hover:bg-red-50 hover:text-red-500 transition-colors" title="ลบ">
-                  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Dashboard ───────────────────────────────────────────────────────────
 
 export default function ProductDashboard() {
-  const [products,       setProducts]       = useState([]);
-  const [loading,        setLoading]        = useState(true);
-  const [error,          setError]          = useState(null);
-  const [notification,   setNotification]   = useState(null);
-  const [confirmAction,  setConfirmAction]  = useState(null);
-  const [confirmLoading, setConfirmLoading] = useState(false);
-  const [search,         setSearch]         = useState('');
-  const [page,           setPage]           = useState(1);
-  const [meta,           setMeta]           = useState({ totalPages: 1, total: 0, limit: 12 });
-  const [showDeleted,    setShowDeleted]    = useState(false);
-  const [sortBy,         setSortBy]         = useState('created_at');
-  const [sortOrder,      setSortOrder]      = useState('desc');
-  const [modal,          setModal]          = useState(null);
-  const [refreshing,     setRefreshing]     = useState(false);
-  const initialLoadDone = useRef(false);
+  const { addNotification } = useNotif();
+  const [filters, setFilters] = useState({ search: '', sort: SORTS[0][0], showDeleted: false });
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [editing, setEditing] = useState(null); // { product } โดย product ว่างคือเพิ่มใหม่
+  const [pending, setPending] = useState(null); // { action, product }
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState(null);
 
-  // ── Scroll to top on mount ──────────────────────────────────────────────────
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
-  const loadProducts = async (currentPage, searchQuery, includeDeleted, sort, order, isRefresh = false) => {
+  const load = useCallback(async (isCurrent = () => true) => {
     try {
-      if (isRefresh) setRefreshing(true);
-      else setLoading(true);
+      const [sortBy, sortOrder] = filters.sort.split(':');
+      const data = await fetchProducts(page, LIMIT, filters.search, filters.showDeleted, { sortBy, sortOrder });
+      if (!isCurrent()) return;
+      setResult(data);
       setError(null);
-      const result = await fetchProducts(currentPage, 12, searchQuery, includeDeleted, { sortBy: sort, sortOrder: order });
-      setProducts(result.data ?? []);
-      setMeta(result.meta ?? { totalPages: 1, total: 0, limit: 12 });
     } catch (err) {
-      setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูลสินค้า');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (isCurrent()) setError(err.message);
     }
-  };
+  }, [filters, page]);
 
   useEffect(() => {
-    const isRefresh = initialLoadDone.current;
-    loadProducts(page, search, showDeleted, sortBy, sortOrder, isRefresh);
-    initialLoadDone.current = true;
-  }, [page, showDeleted, sortBy, sortOrder]);
+    let current = true;
+    const timer = setTimeout(() => load(() => current), 250);
+    return () => { current = false; clearTimeout(timer); };
+  }, [load]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(1);
-      const isRefresh = initialLoadDone.current;
-      loadProducts(1, search, showDeleted, sortBy, sortOrder, isRefresh);
-      initialLoadDone.current = true;
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  useEffect(() => {
-    if (!notification) return undefined;
-    const timer = setTimeout(() => setNotification(null), 4000);
-    return () => clearTimeout(timer);
-  }, [notification]);
-
-  const handleDelete = (id) => {
-    setConfirmAction({
-      type: 'delete', id,
-      title: 'ลบสินค้า',
-      description: 'ต้องการลบสินค้าชิ้นนี้ใช่หรือไม่?\n(ประวัติธุรกรรมจะยังคงอยู่ครบถ้วน)',
-      execute: async () => {
-        setConfirmLoading(true);
-        try {
-          await deleteProduct(id);
-          setNotification('ลบสินค้าเรียบร้อยแล้ว');
-          loadProducts(page, search, showDeleted, sortBy, sortOrder, true);
-        } catch (err) {
-          setError('ลบสินค้าไม่สำเร็จ: ' + err.message);
-        } finally {
-          setConfirmLoading(false);
-          setConfirmAction(null);
-        }
-      },
-    });
+  const set = (field) => (event) => {
+    const { type, checked, value } = event.target;
+    setPage(1);
+    setFilters((prev) => ({ ...prev, [field]: type === 'checkbox' ? checked : value }));
   };
 
-  const handleRestore = (id) => {
-    setConfirmAction({
-      type: 'restore', id,
-      title: 'กู้คืนสินค้า',
-      description: 'ต้องการกู้คืนสินค้าชิ้นนี้ใช่หรือไม่?',
-      execute: async () => {
-        setConfirmLoading(true);
-        try {
-          await restoreProduct(id);
-          setNotification('กู้คืนสินค้าสำเร็จ');
-          loadProducts(page, search, showDeleted, sortBy, sortOrder, true);
-        } catch (err) {
-          setError('กู้คืนสินค้าไม่สำเร็จ: ' + err.message);
-        } finally {
-          setConfirmLoading(false);
-          setConfirmAction(null);
-        }
-      },
-    });
-  };
+  async function confirm() {
+    const { action, product } = pending;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await (action === 'delete' ? deleteProduct : restoreProduct)(product.id);
+      addNotification({ type: 'success', title: action === 'delete' ? 'ลบสินค้าแล้ว' : 'กู้คืนสินค้าแล้ว', message: product.name });
+      setPending(null);
+      load();
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
-  const handleModalSaved = () => {
-    setModal(null);
-    loadProducts(page, search, showDeleted, sortBy, sortOrder, true);
-  };
-
-  const confirmButtonClass = confirmAction?.type === 'delete'
-    ? 'flex-1 rounded-full bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition disabled:opacity-40 disabled:cursor-not-allowed'
-    : 'flex-1 rounded-full bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition disabled:opacity-40 disabled:cursor-not-allowed';
+  const ask = (action, product) => { setActionError(null); setPending({ action, product }); };
+  const products = result?.data ?? [];
+  const total = result?.meta?.total ?? products.length;
 
   return (
-    <div className="min-h-screen cb-page-bg">
-      <Navbar />
+    <>
+      <PageHeader
+        title="สินค้า"
+        description={result ? `${formatNumber(total)} รายการ` : 'รายการสินค้าที่ใส่ในตู้ได้'}
+        actions={<Button variant="primary" Icon={Plus} onClick={() => setEditing({ product: null })}>เพิ่มสินค้า</Button>}
+      />
+      <Card className="mb-6">
+        <div className="grid items-end gap-4 sm:grid-cols-[2fr_1fr_auto]">
+          <SearchInput label="ค้นหาสินค้า" placeholder="ชื่อสินค้า" value={filters.search} onChange={set('search')} />
+          <Select label="เรียงตาม" value={filters.sort} onChange={set('sort')}>{SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
+          <Checkbox label="แสดงสินค้าที่ลบแล้ว" checked={filters.showDeleted} onChange={set('showDeleted')} />
+        </div>
+      </Card>
 
-      {modal !== null && (
-        <ProductModal product={modal === 'create' ? null : modal} onClose={() => setModal(null)} onSaved={handleModalSaved} />
-      )}
-
-      {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="p-6">
-              <h3 className="text-lg font-bold text-cb-ink">{confirmAction.title}</h3>
-              <p className="mt-3 whitespace-pre-line text-sm text-cb-ink-soft">{confirmAction.description}</p>
-            </div>
-            <div className="flex gap-3 bg-cb-bg-soft px-6 py-4">
-              <button type="button" onClick={() => setConfirmAction(null)} disabled={confirmLoading}
-                className="cb-btn cb-btn-ghost flex-1 !py-2.5 text-sm">
-                ยกเลิก
-              </button>
-              <button type="button" onClick={confirmAction.execute} disabled={confirmLoading} className={confirmButtonClass}>
-                {confirmLoading ? 'กำลังดำเนินการ...' : confirmAction.type === 'delete' ? 'ลบสินค้า' : 'กู้คืนสินค้า'}
-              </button>
-            </div>
-          </div>
+      {error && <ErrorState message={error} onRetry={() => load()} />}
+      {!result && !error && <SkeletonList rows={6} className="h-20" />}
+      {result && !error && (
+        <div className="space-y-4">
+          <Card flush>
+            {products.length === 0 ? (
+              <EmptyState Icon={Package} title={filters.search ? 'ไม่พบสินค้าที่ค้นหา' : 'ยังไม่มีสินค้า'} message={filters.search ? 'ลองค้นหาด้วยคำอื่น' : 'เพิ่มสินค้าก่อน แล้วนำไปใส่ช่องในตู้'} />
+            ) : (
+              <ul className="divide-y divide-line">
+                {products.map((product) => (
+                  <li key={product.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]">
+                    <ProductImage src={product.image_url} className="size-14" />
+                    <div className="min-w-0">
+                      <p className="font-semibold">{product.name} {product.is_deleted && <Badge tone="danger" Icon={Trash2}>ลบแล้ว</Badge>}</p>
+                      <p className="truncate text-sm text-fg-secondary">{product.description || 'ไม่มีคำอธิบาย'}</p>
+                      <p className="font-medium md:hidden">{formatMoney(product.price)}</p>
+                    </div>
+                    <p className="hidden font-medium md:block">{formatMoney(product.price)}</p>
+                    <p className="hidden text-sm text-fg-secondary md:block">ขาย {formatNumber(product.sales_count)} ชิ้น รายได้ {formatMoney(product.total_revenue)}</p>
+                    <div className="flex">
+                      {product.is_deleted ? <IconButton label="กู้คืนสินค้า" Icon={RotateCcw} onClick={() => ask('restore', product)} /> : (
+                        <>
+                          <IconButton label="แก้ไขสินค้า" Icon={Pencil} onClick={() => setEditing({ product })} />
+                          <IconButton label="ลบสินค้า" Icon={Trash2} onClick={() => ask('delete', product)} />
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Pagination page={page} totalPages={result.meta?.totalPages ?? 1} total={total} limit={LIMIT} onChange={setPage} />
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:pb-6">
-        {/* Header */}
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-bold text-cb-ink">คลังสินค้า</h1>
-              {refreshing && (
-                <svg className="h-4 w-4 animate-spin text-cb-ink-soft" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-              )}
-            </div>
-            <p className="text-xs text-cb-ink-faint mt-0.5">
-              {meta.total > 0 ? `${meta.total} รายการ` : 'จัดการสินค้าสำหรับตู้เวนดิ้ง'}
-            </p>
-          </div>
-          <button
-            onClick={() => setModal('create')}
-            className="cb-btn cb-btn-primary text-sm"
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            เพิ่มสินค้าใหม่
-          </button>
-        </div>
-
-        {notification && (
-          <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 shadow-sm">
-            {notification}
-          </div>
-        )}
-
-        {/* Search + filter bar */}
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex flex-1">
-            <div className="relative flex-1">
-              <input type="text" placeholder="ค้นหาชื่อสินค้า..." value={search} onChange={(e) => setSearch(e.target.value)}
-                className="cb-input py-2 pl-9 pr-4 text-sm shadow-sm" />
-              <svg className="absolute left-3 top-2.5 h-4 w-4 text-slate-350" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-          </div>
-          <select
-            value={`${sortBy}:${sortOrder}`}
-            onChange={(e) => { const [field, order] = e.target.value.split(':'); setSortBy(field); setSortOrder(order); setPage(1); }}
-            className="cb-select text-xs"
-          >
-            <option value="created_at:desc">ใหม่สุด</option>
-            <option value="sales_count:desc">ขายดีสุด</option>
-            <option value="total_revenue:desc">รายได้สูงสุด</option>
-            <option value="price:asc">ราคาต่ำ → สูง</option>
-            <option value="price:desc">ราคาสูง → ต่ำ</option>
-            <option value="name:asc">ชื่อ A–Z</option>
-          </select>
-          <button
-            onClick={() => { setShowDeleted((v) => !v); setPage(1); }}
-            className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-              showDeleted
-                ? 'border-red-300 bg-red-50 text-red-600 hover:bg-red-100'
-                : 'border-cb-secondary/60 bg-white/85 backdrop-blur text-cb-ink-soft hover:bg-cb-bg-soft'
-            }`}
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            {showDeleted ? 'ซ่อนสินค้าที่ลบแล้ว' : 'แสดงสินค้าที่ลบแล้ว'}
-          </button>
-        </div>
-
-        {showDeleted && (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-700">
-            <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20A10 10 0 0012 2z" />
-            </svg>
-            กำลังแสดงสินค้าที่ถูกลบแล้วด้วย — กด "กู้คืน" เพื่อนำสินค้ากลับมาใช้งาน
-          </div>
-        )}
-
-        {loading && (
-          <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="h-56 animate-pulse rounded-xl bg-white border border-cb-secondary/40" />
-            ))}
-          </div>
-        )}
-
-        {error && !loading && (
-          <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700 border border-red-100">{error}</div>
-        )}
-
-        {!loading && !error && products.length === 0 && (
-          <div className="cb-state">
-            <svg className="h-12 w-12 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
-                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-            <p className="text-sm text-cb-ink-faint">ไม่พบรายการสินค้า</p>
-            <button onClick={() => setModal('create')}
-              className="cb-btn cb-btn-primary !px-4 !py-2 text-xs">
-              เพิ่มสินค้าแรก
-            </button>
-          </div>
-        )}
-
-        {!loading && !error && products.length > 0 && (
-          <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} onEdit={(p) => setModal(p)} onDelete={handleDelete} onRestore={handleRestore} />
-            ))}
-          </div>
-        )}
-
-        <Pagination
-          page={page}
-          totalPages={meta.totalPages}
-          total={meta.total}
-          limit={meta.limit ?? 12}
-          onChange={setPage}
+      {editing && (
+        <ProductDialog
+          product={editing.product}
+          onClose={() => setEditing(null)}
+          onSaved={(name) => {
+            addNotification({ type: 'success', title: editing.product ? 'บันทึกสินค้าแล้ว' : 'เพิ่มสินค้าแล้ว', message: name });
+            setEditing(null);
+            load();
+          }}
         />
-      </main>
-    </div>
+      )}
+      {pending && (
+        <ConfirmDialog
+          title={`${pending.action === 'delete' ? 'ลบ' : 'กู้คืน'} ${pending.product.name}`}
+          confirmLabel={pending.action === 'delete' ? 'ลบสินค้า' : 'กู้คืนสินค้า'}
+          tone={pending.action === 'delete' ? 'danger' : 'primary'}
+          busy={busy}
+          error={actionError}
+          onConfirm={confirm}
+          onClose={() => setPending(null)}
+        >
+          <p>{pending.action === 'delete' ? 'สินค้าจะเลือกใส่ช่องใหม่ไม่ได้ ประวัติการขายยังอยู่ และกู้คืนได้ภายหลัง' : 'สินค้าจะกลับมาเลือกใส่ช่องได้อีกครั้ง'}</p>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }

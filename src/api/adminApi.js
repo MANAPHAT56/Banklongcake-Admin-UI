@@ -23,21 +23,48 @@ async function tryRefresh() {
   return refreshPromise;
 }
 
-async function handleResponse(res, retryFn = null) {
-  if (res.status === 401) {
+/** error จาก API: code และ status ใช้เลือกข้อความที่บอกผู้ใช้ว่าต้องทำอะไรต่อ */
+export class ApiError extends Error {
+  constructor(message, status, code) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const MESSAGE_BY_CODE = {
+  CUSTOMER_WEB_URL_NOT_CONFIGURED: 'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า CUSTOMER_WEB_URL จึงยังไม่รู้ที่อยู่หน้าเว็บของลูกค้า',
+  DATABASE_ERROR: 'เซิร์ฟเวอร์เข้าถึงข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง',
+  INTERNAL_ERROR: 'เซิร์ฟเวอร์ทำงานผิดพลาด ลองใหม่อีกครั้ง',
+  MQTT_NOT_CONFIGURED: 'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าการเชื่อมต่อกับตู้ คำสั่งไม่ได้ถูกส่ง',
+  MQTT_NOT_CONNECTED: 'เซิร์ฟเวอร์เชื่อมต่อกับตู้ไม่ได้ คำสั่งไม่ได้ถูกส่ง ลองใหม่อีกครั้ง',
+  MQTT_PUBLISH_ERROR: 'ส่งคำสั่งไปที่ตู้ไม่สำเร็จ ลองใหม่อีกครั้ง',
+};
+
+async function handleResponse(res, retryFn = null, { signIn = false } = {}) {
+  // 401 ของหน้าเข้าสู่ระบบแปลว่ารหัสไม่ถูกต้อง ไม่ใช่ session หมดอายุ
+  if (res.status === 401 && !signIn) {
     if (retryFn) {
       const refreshed = await tryRefresh();
       if (refreshed) return retryFn();
     }
     triggerGlobalLogout();
-    throw new Error('SESSION_EXPIRED');
+    throw new ApiError('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 401, 'SESSION_EXPIRED');
   }
 
   let payload = {};
   try { payload = await res.json(); } catch (_) {}
 
   if (!res.ok || payload.success === false) {
-    throw new Error(payload.message || payload.error?.message || payload.error || `Error ${res.status}`);
+    const code = payload.error?.code ?? payload.code;
+    const message = MESSAGE_BY_CODE[code]
+      ?? (res.status === 403 ? 'บัญชีนี้ไม่มีสิทธิ์ผู้ดูแลระบบ' : payload.message || payload.error?.message || payload.error);
+    throw new ApiError(
+      typeof message === 'string' ? message : `เซิร์ฟเวอร์ตอบกลับผิดพลาด (${res.status})`,
+      res.status,
+      code,
+    );
   }
 
   // 💡 แก้ไขตรงนี้: ถ้า API ตอบกลับมาโดยมีตัวแปร meta อยู่ด้วย ให้ส่งกลับไปทั้งก้อน
@@ -48,7 +75,7 @@ async function handleResponse(res, retryFn = null) {
   // ถ้าไม่มี meta ก็ดึงเฉพาะ data กลับไปตามเดิม (เพื่อไม่ให้กระทบระบบอื่น)
   return payload.data !== undefined ? payload.data : payload;
 }
-export async function apiFetch(endpoint, options = {}) {
+export async function apiFetch(endpoint, { signIn = false, ...options } = {}) {
   const fetchOnce = () => fetch(`${API_BASE}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
@@ -59,6 +86,8 @@ export async function apiFetch(endpoint, options = {}) {
     cache: 'no-store',
     credentials: 'include',
     ...options,
+  }).catch(() => {
+    throw new ApiError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่', 0, 'NETWORK_ERROR');
   });
 
   const res = await fetchOnce();
@@ -66,7 +95,11 @@ export async function apiFetch(endpoint, options = {}) {
   return handleResponse(res, async () => {
     const retried = await fetchOnce();
     return handleResponse(retried);
-  });
+  }, { signIn });
+}
+
+export function fetchDashboard() {
+  return apiFetch('/api/admin/dashboard');
 }
 
 // ─────────────────────────────────────────────
@@ -146,6 +179,14 @@ export function updateMachineSlot(machineUuid, slotNumber, body) {
   });
 }
 
+/** expectedUpdatedAt กันการเขียนทับ ถ้าผู้ดูแลอีกคนเปลี่ยนสถานะไปก่อน */
+export function updateSlotStatus(machineUuid, slotNumber, { status, reason, expectedUpdatedAt }) {
+  return apiFetch(`/api/admin/machines/${machinePath(machineUuid)}/slots/${slotNumber}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, reason: reason || undefined, expected_status_updated_at: expectedUpdatedAt }),
+  });
+}
+
 export function updateMachineStatusApi(machineUuid, status) {
   return apiFetch(`/api/admin/machines/${machinePath(machineUuid)}/status`, {
     method: 'PUT',
@@ -174,43 +215,8 @@ export function openSlotsApi(machineUuid, slotNumbers) {
 }
 
 
-export function fetchRegistrationCodes({ status = '', page = 1, limit = 20 } = {}) {
-  const params = new URLSearchParams();
-  if (status && status !== 'ALL') params.set('status', status);
-  params.set('page', page);
-  params.set('limit', limit);
-  return apiFetch(`/api/admin/registration-codes?${params.toString()}`);
-}
-
-
-export function createRegistrationCode() {
-  return apiFetch('/api/admin/registration-codes', { method: 'POST' })
-    .then((data) => data.code ?? data);
-}
-
-export function deleteRegistrationCode(id) {
-  return apiFetch(`/api/admin/registration-codes/${encodeURIComponent(String(id))}`, {
-    method: 'DELETE',
-  });
-}
-
-export function fetchRegistrationRequests(status = '') {
-  const params = new URLSearchParams();
-  if (status && status !== 'ALL') params.set('status', status);
-  return apiFetch(`/api/admin/registration-requests${params.toString() ? `?${params.toString()}` : ''}`)
-    .then((data) => data.data ?? []);
-}
-
-export function approveRegistrationRequest(id) {
-  return apiFetch(`/api/admin/registration-requests/${encodeURIComponent(String(id))}/approve`, {
-    method: 'POST',
-  }).then((data) => data.request ?? data);
-}
-
-export function rejectRegistrationRequest(id) {
-  return apiFetch(`/api/admin/registration-requests/${encodeURIComponent(String(id))}/reject`, {
-    method: 'POST',
-  }).then((data) => data.request ?? data);
+export function fetchMachineQr(machineUuid) {
+  return apiFetch(`/api/admin/machines/${machinePath(machineUuid)}/qr`);
 }
 
 // ─────────────────────────────────────────────
@@ -237,10 +243,8 @@ export async function uploadFileToS3(file) {
   });
 
   if (!uploadResponse.ok) {
-    const hint = uploadResponse.status === 403
-      ? ' Check the S3 bucket CORS policy allows PUT from this admin dashboard origin.'
-      : '';
-    throw new Error(`S3 upload failed (${uploadResponse.status}).${hint}`);
+    const hint = uploadResponse.status === 403 ? ' ให้ผู้ดูแลระบบตรวจ CORS ของ S3 bucket' : '';
+    throw new ApiError(`อัปโหลดรูปไม่สำเร็จ (${uploadResponse.status})${hint}`, uploadResponse.status, 'UPLOAD_FAILED');
   }
 
   return presign.public_url;
@@ -304,19 +308,7 @@ export function getTransactions(page = 1, limit = 15, filters = {}) {
 }
 
 export function downloadStripePayoutReport() {
-  const token = document.cookie
-    .split('; ')
-    .find((row) => row.startsWith('authToken='))
-    ?.split('=')[1];
-
-  const url = `${API_BASE}/api/admin/reports/stripe-payouts/download`;
-  return fetch(url, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}` // Or rely on cookie if backend is configured for it
-    },
-    credentials: 'include'
-  });
+  return fetch(`${API_BASE}/api/admin/reports/stripe-payouts/download`, { credentials: 'include' });
 }
 
 export function fetchStripePayoutsReport() {

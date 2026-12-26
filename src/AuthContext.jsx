@@ -1,8 +1,6 @@
-// AuthContext.jsx — Cake Bin (logic unchanged from original)
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Cake } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { triggerGlobalStopWatching } from './NotifContext';
 
 const AuthContext = createContext();
@@ -64,15 +62,9 @@ export const AuthProvider = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="cb-page-bg flex h-screen flex-col items-center justify-center gap-4">
-        <motion.div
-          animate={{ rotate: [0, -10, 10, -10, 0], y: [0, -6, 0] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-          className="grid h-20 w-20 place-items-center rounded-full bg-white shadow-[var(--shadow-cb)]"
-        >
-          <Cake className="h-9 w-9 text-cb-primary-deep" />
-        </motion.div>
-        <p className="font-display text-cb-ink-soft">กำลังโหลดข้อมูล...</p>
+      <div role="status" className="flex h-dvh items-center justify-center gap-3 text-fg-secondary">
+        <Loader2 aria-hidden="true" className="size-6 animate-spin" />
+        กำลังตรวจสอบการเข้าสู่ระบบ
       </div>
     );
   }
