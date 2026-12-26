@@ -25,6 +25,17 @@ const isUnread = (notif) => !notif.resolvedAt && (
   notif.type === 'OUT_OF_STOCK' ? activeItems(notif).some((item) => !item.acknowledgedAt) : !notif.isRead
 );
 
+/** ข้อความบอกผู้อ่าน สินค้าหมดที่ยังไม่ปิดแสดงชื่อในแต่ละช่องอยู่แล้ว */
+function readerText(notif) {
+  if (notif.type === 'OUT_OF_STOCK') {
+    if (!notif.resolvedAt) return null;
+    const emails = [...new Set((notif.items ?? []).filter((item) => item.acknowledgedAt).map((item) => item.acknowledgedBy?.email).filter(Boolean))];
+    return emails.length > 0 ? `อ่านแล้วโดย ${emails.join(', ')}` : null;
+  }
+  if (!notif.readBy) return null;
+  return `อ่านแล้วโดย ${notif.readBy.email} ${timeAgo(notif.readAt)}`;
+}
+
 function StockItem({ item, busy, onRead, onComplete }) {
   const acknowledged = Boolean(item.acknowledgedAt);
   return (
@@ -47,6 +58,7 @@ function NotificationRow({ notif, busy, run, askRestock }) {
   const stock = notif.type === 'OUT_OF_STOCK';
   const pending = items.filter((item) => !item.acknowledgedAt).length;
   const unread = isUnread(notif);
+  const reader = readerText(notif);
 
   return (
     <li className="p-4">
@@ -68,6 +80,8 @@ function NotificationRow({ notif, busy, run, askRestock }) {
           {notif.machine.location && <span className="text-fg-muted"> {notif.machine.location}</span>}
         </p>
       )}
+
+      {reader && <p className="mt-1 text-sm break-words text-fg-secondary">{reader}</p>}
 
       {!notif.resolvedAt && stock && items.length > 0 && (
         <>
