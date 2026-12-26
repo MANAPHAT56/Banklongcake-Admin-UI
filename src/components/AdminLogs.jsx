@@ -54,7 +54,7 @@ export default function AdminLogs() {
 
   return (
     <>
-      <PageHeader title="ประวัติการทำงาน" description="สิ่งที่ผู้ดูแลทำกับตู้ ช่อง และสินค้า" />
+      <PageHeader title="ประวัติการทำงาน" description="สิ่งที่ผู้ดูแลทำกับตู้ ช่อง สินค้า และสิทธิ์ผู้ใช้" />
       <Card className="mb-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="การทำงาน" value={filters.action} onChange={set('action')}>
@@ -78,7 +78,7 @@ export default function AdminLogs() {
                 {logs.map((log) => (
                   <li key={log.id} className="grid items-center gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto]">
                     <div><Badge tone={ACTIONS[log.action]?.tone}>{actionLabel(log)}</Badge></div>
-                    <p className="truncate font-medium">{log.machine?.name ?? log.details?.name ?? ''}</p>
+                    <p className="truncate font-medium">{log.machine?.name ?? log.details?.name ?? log.details?.email ?? ''}</p>
                     <div className="min-w-0 text-sm">
                       <p className="truncate text-fg-secondary">{actor(log)}</p>
                       <p className="text-fg-muted">{formatDateTime(log.created_at)}</p>

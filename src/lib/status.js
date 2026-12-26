@@ -1,6 +1,6 @@
 import {
   AlertTriangle, Ban, CheckCircle2, CircleDashed, CircleOff, Clock, CreditCard, DoorOpen,
-  Loader, PackageX, Wifi, WifiOff, Wrench, XCircle, Package,
+  Loader, PackageX, ShieldCheck, User, Wifi, WifiOff, Wrench, XCircle, Package,
 } from 'lucide-react';
 
 // ทุกสถานะมีข้อความ ไอคอน และสี: ห้ามสื่อด้วยสีอย่างเดียว
@@ -39,6 +39,11 @@ export const PAYMENT = {
   FAILED: { label: 'ล้มเหลว', tone: 'danger', Icon: XCircle },
   EXPIRED: { label: 'หมดอายุ', tone: 'neutral', Icon: Clock },
   CANCELLED: { label: 'ยกเลิก', tone: 'neutral', Icon: Ban },
+};
+
+export const ROLE = {
+  ADMIN: { label: 'ผู้ดูแลระบบ', tone: 'primary', Icon: ShieldCheck },
+  USER: { label: 'ผู้ใช้ทั่วไป', tone: 'neutral', Icon: User },
 };
 
 /** แสดงเฉพาะผลที่แอดมินต้องจัดการ */

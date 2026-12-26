@@ -1,4 +1,4 @@
-import { SERVICE, SLOT } from './status';
+import { ROLE, SERVICE, SLOT } from './status';
 import { formatMoney } from './format';
 
 export const ACTIONS = {
@@ -9,6 +9,7 @@ export const ACTIONS = {
   PRODUCT_UPDATED: { label: 'แก้ไขสินค้า', tone: 'primary' },
   PRODUCT_DELETED: { label: 'ลบสินค้า', tone: 'danger' },
   PRODUCT_RESTORED: { label: 'กู้คืนสินค้า', tone: 'success' },
+  USER_ROLE_UPDATED: { label: 'เปลี่ยนสิทธิ์ผู้ใช้', tone: 'warning' },
   NOTIFICATION_ITEM_ACKNOWLEDGED: { label: 'รับทราบสินค้าหมด', tone: 'warning' },
   NOTIFICATION_ITEMS_ACKNOWLEDGED: { label: 'รับทราบสินค้าหมดทั้งตู้', tone: 'warning' },
   NOTIFICATION_ITEM_COMPLETED: { label: 'ยืนยันเติมสินค้า', tone: 'success' },
@@ -27,6 +28,7 @@ export function actionLabel({ action, details }) {
 const NONE = 'ไม่มี';
 const CHANGE_FIELDS = {
   status: ['สถานะ', (value) => SLOT[value]?.label ?? SERVICE[value]?.label ?? value],
+  role: ['สิทธิ์', (value) => ROLE[value]?.label ?? value],
   productName: ['สินค้า'],
   name: ['ชื่อสินค้า'],
   stockQuantity: ['จำนวน', (value) => `${value} ชิ้น`],
@@ -56,6 +58,7 @@ export function describeFacts(details) {
   if (!details) return [];
   const items = details.items ?? details.unresolvedItems;
   return [
+    ['บัญชี', details.email],
     ['ช่อง', details.slotNumber],
     ['เหตุผล', REASONS[details.reason] ?? details.reason],
     ['รหัสคำสั่ง', details.commandId],

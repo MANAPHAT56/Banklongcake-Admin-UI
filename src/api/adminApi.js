@@ -406,6 +406,17 @@ export function fetchAdminLogs({ page = 1, limit = 50, action, machineUuid, mach
   return apiFetch(`/api/admin/logs?${params.toString()}`);
 }
 
+export function fetchUsers({ page = 1, limit = 20, search, role } = {}) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (search) params.set('search', search);
+  if (role) params.set('role', role);
+  return apiFetch(`/api/admin/users?${params.toString()}`);
+}
+
+export function updateUserRole(userId, role) {
+  return apiFetch(`/api/admin/users/${userId}/role`, { method: 'PATCH', body: JSON.stringify({ role }) });
+}
+
 // ─────────────────────────────────────────────
 // 7. Products
 // ─────────────────────────────────────────────
