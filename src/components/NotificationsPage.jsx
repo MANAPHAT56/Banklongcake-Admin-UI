@@ -8,9 +8,10 @@ import {
 import { useAdminStream } from '../hooks/useAdminStream';
 import { timeAgo } from '../lib/format';
 import { useNotif } from '../NotifContext';
-import { Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, SkeletonList, StatusBadge } from './ui';
+import { Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, PageHeader, Pagination, SearchInput, Select, SkeletonList, StatusBadge } from './ui';
 
 const LIMIT = 20;
+const DEFAULT_FILTERS = { type: 'ALL', unreadOnly: false, includeResolved: false, searchQuery: '' };
 const TYPE = {
   OUT_OF_STOCK: { label: 'สินค้าหมด', tone: 'warning', Icon: PackageX },
   ERROR: { label: 'ข้อผิดพลาด', tone: 'danger', Icon: AlertTriangle },
@@ -101,7 +102,7 @@ function NotificationRow({ notif, busy, run, askRestock }) {
 
 export default function NotificationsPage() {
   const { addNotification } = useNotif();
-  const [filters, setFilters] = useState({ type: 'ALL', unreadOnly: false, includeResolved: false, searchQuery: '' });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [page, setPage] = useState(1);
   const [list, setList] = useState(null);
   const [meta, setMeta] = useState(null);
@@ -182,17 +183,18 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader title="การแจ้งเตือน" description={meta ? `${meta.total} รายการตามตัวกรอง` : 'สินค้าหมด ข้อผิดพลาด และตู้ที่ขาดการติดต่อ'} />
-      <Card className="mb-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SearchInput label="ค้นหา" placeholder="ชื่อตู้หรือข้อความ" value={filters.searchQuery} onChange={set('searchQuery')} />
-          <Select label="ประเภท" value={filters.type} onChange={set('type')}>
-            <option value="ALL">ทั้งหมด</option>
-            {Object.entries(TYPE).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-          <Checkbox label="เฉพาะที่ยังไม่อ่าน" checked={filters.unreadOnly} onChange={set('unreadOnly')} />
-          <Checkbox label="รวมรายการที่ปิดแล้ว" checked={filters.includeResolved} onChange={set('includeResolved')} />
-        </div>
-      </Card>
+      <FilterBar
+        search={<SearchInput hideLabel label="ค้นหาการแจ้งเตือน" placeholder="ค้นหาชื่อตู้หรือข้อความ" value={filters.searchQuery} onChange={set('searchQuery')} />}
+        activeCount={[filters.type !== 'ALL', filters.unreadOnly, filters.includeResolved].filter(Boolean).length}
+        onClear={() => { setPage(1); setFilters((prev) => ({ ...DEFAULT_FILTERS, searchQuery: prev.searchQuery })); }}
+      >
+        <Select label="ประเภท" value={filters.type} onChange={set('type')}>
+          <option value="ALL">ทั้งหมด</option>
+          {Object.entries(TYPE).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+        <Checkbox label="เฉพาะที่ยังไม่อ่าน" checked={filters.unreadOnly} onChange={set('unreadOnly')} />
+        <Checkbox label="รวมรายการที่ปิดแล้ว" checked={filters.includeResolved} onChange={set('includeResolved')} />
+      </FilterBar>
 
       {error && <ErrorState message={error} onRetry={() => load()} />}
       {!list && !error && <SkeletonList rows={4} className="h-32" />}

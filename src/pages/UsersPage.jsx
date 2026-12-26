@@ -3,7 +3,7 @@ import { ShieldCheck, ShieldOff, Users } from 'lucide-react';
 import { fetchUsers, updateUserRole } from '../api/adminApi';
 import { useAuth } from '../AuthContext';
 import {
-  Button, Card, ConfirmDialog, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, SkeletonList, StatusBadge,
+  Button, Card, ConfirmDialog, EmptyState, ErrorState, FilterBar, PageHeader, Pagination, SearchInput, Select, SkeletonList, StatusBadge,
 } from '../components/ui';
 import { formatDate } from '../lib/format';
 import { ROLE } from '../lib/status';
@@ -93,15 +93,16 @@ export default function UsersPage() {
   return (
     <>
       <PageHeader title="ผู้ใช้และสิทธิ์" description="ให้ผู้ดูแลคนใหม่สมัครบัญชีที่หน้าเข้าสู่ระบบก่อน แล้วให้สิทธิ์จากหน้านี้" />
-      <Card className="mb-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SearchInput label="ค้นหาผู้ใช้" placeholder="อีเมล" value={filters.search} onChange={set('search')} />
-          <Select label="สิทธิ์" value={filters.role} onChange={set('role')}>
-            <option value="">ทั้งหมด</option>
-            {Object.entries(ROLE).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-        </div>
-      </Card>
+      <FilterBar
+        search={<SearchInput hideLabel label="ค้นหาผู้ใช้" placeholder="ค้นหาด้วยอีเมล" value={filters.search} onChange={set('search')} />}
+        activeCount={filters.role ? 1 : 0}
+        onClear={() => { setPage(1); setFilters((prev) => ({ ...DEFAULT_FILTERS, search: prev.search })); }}
+      >
+        <Select label="สิทธิ์" value={filters.role} onChange={set('role')}>
+          <option value="">ทั้งหมด</option>
+          {Object.entries(ROLE).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+      </FilterBar>
 
       {error && <div className="mb-6"><ErrorState message={error} onRetry={() => load()} /></div>}
       {!result && loading && <SkeletonList rows={6} />}

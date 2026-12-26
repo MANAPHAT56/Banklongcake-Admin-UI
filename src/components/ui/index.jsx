@@ -1,7 +1,7 @@
 // ชุด component กลางของ Admin: รูปแบบอยู่ใน design-system/COMPONENT_GUIDELINES.md
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AlertCircle, AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Inbox, Info, Loader2, RefreshCw, Search, X,
+  AlertCircle, AlertTriangle, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Inbox, Info, Loader2, RefreshCw, Search, SlidersHorizontal, X,
 } from 'lucide-react';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
@@ -32,12 +32,12 @@ export function IconButton({ label, Icon, loading = false, className, disabled, 
   );
 }
 
-function Field({ label, hint, error, required, className, children }) {
+function Field({ label, hideLabel = false, hint, error, required, className, children }) {
   const id = useId();
   const described = cx(hint && `${id}-hint`, error && `${id}-error`) || undefined;
   return (
     <div className={className}>
-      <label htmlFor={id} className="ds-label">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'ds-label'}>
         {label}{required && <span className="font-normal text-fg-muted"> (จำเป็น)</span>}
       </label>
       {children({ id, required, 'aria-invalid': error ? true : undefined, 'aria-describedby': described })}
@@ -80,10 +80,10 @@ export function Checkbox({ label, className, ...props }) {
   );
 }
 
-export function SearchInput({ label, className, ...props }) {
+export function SearchInput({ label, hideLabel, className, ...props }) {
   return (
     <div className={className}>
-      <Field label={label}>
+      <Field label={label} hideLabel={hideLabel}>
         {(field) => (
           <div className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-fg-muted" />
@@ -91,6 +91,30 @@ export function SearchInput({ label, className, ...props }) {
           </div>
         )}
       </Field>
+    </div>
+  );
+}
+
+/**
+ * แถบตัวกรองเหนือรายการ: ช่องค้นหาเห็นตลอด ที่เหลือพับไว้
+ * activeCount = จำนวนตัวกรองที่พับอยู่และกำลังมีผล (ไม่นับคำค้นและการเรียงลำดับ)
+ */
+export function FilterBar({ search, activeCount = 0, onClear, children }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="mb-6 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {search && <div className="min-w-48 flex-1 sm:max-w-md">{search}</div>}
+        <Button Icon={SlidersHorizontal} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          ตัวกรอง{activeCount > 0 && ` (${activeCount})`}
+          <ChevronDown aria-hidden="true" className={open ? 'rotate-180' : undefined} />
+        </Button>
+        {activeCount > 0 && <Button variant="ghost" onClick={onClear}>ล้างตัวกรอง</Button>}
+      </div>
+      <div id={id} hidden={!open}>
+        <Card><div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div></Card>
+      </div>
     </div>
   );
 }

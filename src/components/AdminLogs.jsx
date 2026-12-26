@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchAdminLogs, fetchMachines } from '../api/adminApi';
 import { formatDateTime } from '../lib/format';
 import { ACTIONS, actionLabel, describeChanges, describeFacts } from '../lib/logs';
-import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Facts, PageHeader, Pagination, Select, SkeletonList } from './ui';
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Facts, FilterBar, PageHeader, Pagination, Select, SkeletonList } from './ui';
 
 const LIMIT = 20;
+const DEFAULT_FILTERS = { action: '', machineUuid: '' };
 const actor = (log) => log.user?.email ?? 'ไม่ทราบผู้ดำเนินการ';
 
 function LogDialog({ log, onClose }) {
@@ -29,7 +30,7 @@ function LogDialog({ log, onClose }) {
 }
 
 export default function AdminLogs() {
-  const [filters, setFilters] = useState({ action: '', machineUuid: '' });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -55,18 +56,19 @@ export default function AdminLogs() {
   return (
     <>
       <PageHeader title="ประวัติการทำงาน" description="สิ่งที่ผู้ดูแลทำกับตู้ ช่อง สินค้า และสิทธิ์ผู้ใช้" />
-      <Card className="mb-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="การทำงาน" value={filters.action} onChange={set('action')}>
-            <option value="">ทั้งหมด</option>
-            {Object.entries(ACTIONS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-          <Select label="ตู้" value={filters.machineUuid} onChange={set('machineUuid')}>
-            <option value="">ทุกตู้</option>
-            {machines.map((machine) => <option key={machine.machine_uuid} value={machine.machine_uuid}>{machine.name}</option>)}
-          </Select>
-        </div>
-      </Card>
+      <FilterBar
+        activeCount={Object.values(filters).filter(Boolean).length}
+        onClear={() => { setPage(1); setFilters(DEFAULT_FILTERS); }}
+      >
+        <Select label="การทำงาน" value={filters.action} onChange={set('action')}>
+          <option value="">ทั้งหมด</option>
+          {Object.entries(ACTIONS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+        <Select label="ตู้" value={filters.machineUuid} onChange={set('machineUuid')}>
+          <option value="">ทุกตู้</option>
+          {machines.map((machine) => <option key={machine.machine_uuid} value={machine.machine_uuid}>{machine.name}</option>)}
+        </Select>
+      </FilterBar>
 
       {error && <ErrorState message={error} onRetry={load} />}
       {!result && !error && <SkeletonList rows={8} />}

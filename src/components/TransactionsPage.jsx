@@ -4,7 +4,7 @@ import { downloadStripePayoutReport, fetchStripePayoutsReport, getTransactions }
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '../lib/format';
 import { DISPENSE, PAYMENT } from '../lib/status';
 import { useNotif } from '../NotifContext';
-import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Input, PageHeader, Pagination, ProductImage, Select, SkeletonList, StatusBadge } from './ui';
+import { Badge, Button, Card, Dialog, EmptyState, ErrorState, FilterBar, Input, PageHeader, Pagination, ProductImage, Select, SkeletonList, StatusBadge } from './ui';
 
 const LIMIT = 15;
 const DEFAULT_FILTERS = { paymentStatus: '', machineUuid: '', startDate: '', endDate: '', minAmount: '', maxAmount: '', slotNumber: '' };
@@ -130,21 +130,21 @@ export default function TransactionsPage() {
         )}
       />
 
-      <Card className="mb-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Select label="สถานะการชำระ" {...bind('paymentStatus')}>
-            <option value="">ทั้งหมด</option>
-            {Object.entries(PAYMENT).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-          <Input label="รหัสตู้" {...bind('machineUuid')} />
-          <Input label="ตั้งแต่วันที่" type="date" {...bind('startDate')} />
-          <Input label="ถึงวันที่" type="date" {...bind('endDate')} />
-          <Input label="ยอดต่ำสุด (บาท)" type="number" min="0" {...bind('minAmount')} />
-          <Input label="ยอดสูงสุด (บาท)" type="number" min="0" {...bind('maxAmount')} />
-          <Input label="ช่อง" type="number" min="1" max="12" {...bind('slotNumber')} />
-          <Button className="self-end" disabled={!filtered} onClick={() => { setPage(1); setFilters(DEFAULT_FILTERS); }}>ล้างตัวกรอง</Button>
-        </div>
-      </Card>
+      <FilterBar
+        activeCount={Object.values(filters).filter(Boolean).length}
+        onClear={() => { setPage(1); setFilters(DEFAULT_FILTERS); }}
+      >
+        <Select label="สถานะการชำระ" {...bind('paymentStatus')}>
+          <option value="">ทั้งหมด</option>
+          {Object.entries(PAYMENT).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+        <Input label="รหัสตู้" {...bind('machineUuid')} />
+        <Input label="ตั้งแต่วันที่" type="date" {...bind('startDate')} />
+        <Input label="ถึงวันที่" type="date" {...bind('endDate')} />
+        <Input label="ยอดต่ำสุด (บาท)" type="number" min="0" {...bind('minAmount')} />
+        <Input label="ยอดสูงสุด (บาท)" type="number" min="0" {...bind('maxAmount')} />
+        <Input label="ช่อง" type="number" min="1" max="12" {...bind('slotNumber')} />
+      </FilterBar>
 
       {error && <ErrorState message={error} onRetry={() => load()} />}
       {!result && !error && <SkeletonList rows={8} />}

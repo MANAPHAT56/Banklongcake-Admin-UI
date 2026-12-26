@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Refrigerator } from 'lucide-react';
 import { deleteMachine, fetchMachines, restoreMachine } from '../api/adminApi';
 import MachineCard from '../components/machines/MachineCard';
-import { Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, SkeletonList } from '../components/ui';
+import { Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, PageHeader, Pagination, SearchInput, Select, SkeletonList } from '../components/ui';
 import { useAdminStream } from '../hooks/useAdminStream';
 import { THAI_PROVINCES } from '../lib/provinces';
 import { CONNECTION, SERVICE } from '../lib/status';
@@ -108,16 +108,17 @@ export default function MachineListPage() {
         actions={<Link to="/machines/new" className="ds-btn ds-btn-primary"><Plus aria-hidden="true" />เพิ่มตู้</Link>}
       />
 
-      <Card className="mb-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SearchInput label="ค้นหาตู้" className="sm:col-span-2" placeholder="ชื่อ ที่ตั้ง จังหวัด หรือเฟิร์มแวร์" value={filters.search} onChange={set('search')} />
-          <Select label="การเชื่อมต่อ" value={filters.connectionStatus} onChange={set('connectionStatus')}><option value="">ทั้งหมด</option>{options(CONNECTION)}</Select>
-          <Select label="การให้บริการ" value={filters.status} onChange={set('status')}><option value="">ทั้งหมด</option>{options(SERVICE)}</Select>
-          <Select label="จังหวัด" value={filters.province} onChange={set('province')}><option value="">ทุกจังหวัด</option>{THAI_PROVINCES.map((name) => <option key={name}>{name}</option>)}</Select>
-          <Select label="เรียงตาม" value={filters.sort} onChange={set('sort')}>{SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
-          <Checkbox label="แสดงตู้ที่ถูกลบด้วย" className="self-end" checked={filters.include_deleted} onChange={set('include_deleted')} />
-        </div>
-      </Card>
+      <FilterBar
+        search={<SearchInput hideLabel label="ค้นหาตู้" placeholder="ค้นหาชื่อ ที่ตั้ง จังหวัด หรือเฟิร์มแวร์" value={filters.search} onChange={set('search')} />}
+        activeCount={[filters.connectionStatus, filters.status, filters.province, filters.include_deleted].filter(Boolean).length}
+        onClear={() => { setPage(1); setFilters((prev) => ({ ...DEFAULT_FILTERS, search: prev.search, sort: prev.sort })); }}
+      >
+        <Select label="การเชื่อมต่อ" value={filters.connectionStatus} onChange={set('connectionStatus')}><option value="">ทั้งหมด</option>{options(CONNECTION)}</Select>
+        <Select label="การให้บริการ" value={filters.status} onChange={set('status')}><option value="">ทั้งหมด</option>{options(SERVICE)}</Select>
+        <Select label="จังหวัด" value={filters.province} onChange={set('province')}><option value="">ทุกจังหวัด</option>{THAI_PROVINCES.map((name) => <option key={name}>{name}</option>)}</Select>
+        <Select label="เรียงตาม" value={filters.sort} onChange={set('sort')}>{SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
+        <Checkbox label="แสดงตู้ที่ถูกลบด้วย" checked={filters.include_deleted} onChange={set('include_deleted')} />
+      </FilterBar>
 
       {error && <div className="mb-6"><ErrorState message={error} onRetry={() => load()} /></div>}
       {!result && loading && <SkeletonList rows={6} className="h-24" />}

@@ -5,7 +5,7 @@ import { formatMoney, formatNumber } from '../lib/format';
 import { useNotif } from '../NotifContext';
 import ImageUploadField from './ImageUploadField';
 import {
-  Alert, Badge, Button, Card, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, Facts, IconButton, Input, PageHeader, Pagination, ProductImage, SearchInput, Select, SkeletonList, Textarea,
+  Alert, Badge, Button, Card, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, Facts, IconButton, Input, FilterBar, PageHeader, Pagination, ProductImage, SearchInput, Select, SkeletonList, Textarea,
 } from './ui';
 
 const LIMIT = 12;
@@ -135,13 +135,14 @@ export default function ProductDashboard() {
         description={result ? `${formatNumber(total)} รายการ` : 'รายการสินค้าที่ใส่ในตู้ได้'}
         actions={<Button variant="primary" Icon={Plus} onClick={() => setEditing({ product: null })}>เพิ่มสินค้า</Button>}
       />
-      <Card className="mb-6">
-        <div className="grid items-end gap-4 sm:grid-cols-[2fr_1fr_auto]">
-          <SearchInput label="ค้นหาสินค้า" placeholder="ชื่อสินค้า" value={filters.search} onChange={set('search')} />
-          <Select label="เรียงตาม" value={filters.sort} onChange={set('sort')}>{SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
-          <Checkbox label="แสดงสินค้าที่ลบแล้ว" checked={filters.showDeleted} onChange={set('showDeleted')} />
-        </div>
-      </Card>
+      <FilterBar
+        search={<SearchInput hideLabel label="ค้นหาสินค้า" placeholder="ค้นหาชื่อสินค้า" value={filters.search} onChange={set('search')} />}
+        activeCount={filters.showDeleted ? 1 : 0}
+        onClear={() => { setPage(1); setFilters((prev) => ({ ...prev, showDeleted: false })); }}
+      >
+        <Select label="เรียงตาม" value={filters.sort} onChange={set('sort')}>{SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
+        <Checkbox label="แสดงสินค้าที่ลบแล้ว" checked={filters.showDeleted} onChange={set('showDeleted')} />
+      </FilterBar>
 
       {error && <ErrorState message={error} onRetry={() => load()} />}
       {!result && !error && <SkeletonList rows={6} className="h-20" />}
