@@ -6,6 +6,8 @@ import {
 import { fetchNotifications } from '../api/adminApi';
 import { useAuth } from '../AuthContext';
 import { useAdminStream } from '../hooks/useAdminStream';
+import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
+import { affectsNotifications } from '../lib/eventStream';
 import InstallPWA from './InstallPWA';
 import { Dialog, IconButton } from './ui';
 
@@ -19,25 +21,23 @@ const NAV_ITEMS = [
   { to: '/logs', label: 'ประวัติการทำงาน', Icon: ScrollText },
 ];
 
+/** นับจากเซิร์ฟเวอร์ทุกครั้ง เพราะผู้ดูแลหลายคนอ่านรายการเดียวกันได้ และหนึ่งรายการมีได้หลายเหตุการณ์ */
 function useUnreadCount() {
   const [count, setCount] = useState(0);
 
-  useEffect(() => {
-    fetchNotifications({ unreadOnly: true })
-      .then((res) => setCount(res?.meta?.total ?? (Array.isArray(res) ? res : res?.data ?? []).length))
+  const refresh = useDebouncedCallback(() => {
+    fetchNotifications({ unreadOnly: true, limit: 1 })
+      .then((res) => setCount(res.meta.total))
       .catch(() => {}); // ตัวเลขเสริม: หน้าแจ้งเตือนแสดง error เองเมื่อโหลดไม่ได้
-  }, []);
+  }, 300);
 
   useEffect(() => {
-    const handler = (event) => setCount((prev) => Math.max(0, prev - (event.detail?.count ?? 1)));
-    window.addEventListener('notif:read', handler);
-    return () => window.removeEventListener('notif:read', handler);
-  }, []);
+    refresh();
+    window.addEventListener('notif:changed', refresh);
+    return () => window.removeEventListener('notif:changed', refresh);
+  }, [refresh]);
 
-  useAdminStream((event) => {
-    if (event.type === 'notification.updated' && event.shouldAlert && !event.notification?.resolvedAt) setCount((prev) => prev + 1);
-    if (event.type === 'notification.resolved') setCount((prev) => Math.max(0, prev - 1));
-  });
+  useAdminStream((event) => { if (affectsNotifications(event)) refresh(); });
 
   return count;
 }

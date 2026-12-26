@@ -23,6 +23,9 @@ async function tryRefresh() {
   return refreshPromise;
 }
 
+/** ต่ออายุ session โดยไม่ส่งไปหน้าเข้าสู่ระบบเมื่อไม่สำเร็จ */
+export const refreshSession = tryRefresh;
+
 /** error จาก API: code และ status ใช้เลือกข้อความที่บอกผู้ใช้ว่าต้องทำอะไรต่อ */
 export class ApiError extends Error {
   constructor(message, status, code) {

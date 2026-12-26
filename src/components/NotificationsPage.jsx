@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, BellOff, PackageX, WifiOff } from 'lucide-react';
 import {
@@ -6,6 +6,8 @@ import {
   markNotificationItemRead, markNotificationRead, resolveNotification,
 } from '../api/adminApi';
 import { useAdminStream } from '../hooks/useAdminStream';
+import { useDebouncedCallback } from '../hooks/useDebouncedCallback';
+import { affectsNotifications } from '../lib/eventStream';
 import { timeAgo } from '../lib/format';
 import { useNotif } from '../NotifContext';
 import { Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, PageHeader, Pagination, SearchInput, Select, SkeletonList, StatusBadge } from './ui';
@@ -92,8 +94,8 @@ function NotificationRow({ notif, busy, run, askRestock }) {
       {!notif.resolvedAt && !stock && (
         <div className="mt-3">
           {notif.isRead
-            ? <Button loading={busy === `one-${notif.id}`} onClick={() => run(`one-${notif.id}`, notif, () => resolveNotification(notif.id), { isRead: true, resolvedAt: new Date().toISOString() })}>ปิดการแจ้งเตือน</Button>
-            : <Button loading={busy === `one-${notif.id}`} onClick={() => run(`one-${notif.id}`, notif, () => markNotificationRead(notif.id), { isRead: true })}>ทำเครื่องหมายว่าอ่านแล้ว</Button>}
+            ? <Button loading={busy === `one-${notif.id}`} onClick={() => run(`one-${notif.id}`, notif, () => resolveNotification(notif.id))}>ปิดการแจ้งเตือน</Button>
+            : <Button loading={busy === `one-${notif.id}`} onClick={() => run(`one-${notif.id}`, notif, () => markNotificationRead(notif.id))}>ทำเครื่องหมายว่าอ่านแล้ว</Button>}
         </div>
       )}
     </li>
@@ -111,7 +113,12 @@ export default function NotificationsPage() {
   const [restock, setRestock] = useState(null); // { notif, item? } ไม่มี item คือทั้งตู้
   const [restockError, setRestockError] = useState(null);
 
-  const load = useCallback(async (isCurrent = () => true) => {
+  // คำตอบที่มาช้ากว่าคำขอล่าสุดต้องไม่ทับข้อมูลใหม่
+  const latest = useRef(0);
+  const load = useCallback(async () => {
+    latest.current += 1;
+    const request = latest.current;
+    const isCurrent = () => request === latest.current;
     try {
       const res = await fetchNotifications({ ...filters, page, limit: LIMIT });
       if (!isCurrent()) return;
@@ -124,34 +131,23 @@ export default function NotificationsPage() {
   }, [filters, page]);
 
   useEffect(() => {
-    let current = true;
-    const timer = setTimeout(() => load(() => current), 250);
-    return () => { current = false; clearTimeout(timer); };
+    const timer = setTimeout(load, 250);
+    return () => { latest.current += 1; clearTimeout(timer); };
   }, [load]);
 
-  useAdminStream((event) => {
-    if (event.type === 'notification.updated') {
-      setList((prev) => prev && (prev.some((item) => item.id === event.notification.id)
-        ? prev.map((item) => (item.id === event.notification.id ? { ...item, ...event.notification } : item))
-        : [event.notification, ...prev]));
-    }
-    if (event.type === 'notification.resolved') {
-      setList((prev) => prev && prev.map((item) => (item.id === event.notificationId ? { ...item, resolvedAt: new Date().toISOString() } : item)));
-    }
-  });
+  // โหลดใหม่จากเซิร์ฟเวอร์แทนการแก้รายการเอง จึงตรงกับตัวกรอง ลำดับ และหน้าที่เปิดอยู่เสมอ
+  const refresh = useDebouncedCallback(() => load(), 300);
+  useAdminStream((event) => { if (affectsNotifications(event)) refresh(); });
 
-  /** ใช้ข้อมูลที่ API ส่งกลับ ถ้า endpoint ไม่ส่งรายการกลับมาจึงใช้ patch */
-  function apply(before, response, patch) {
-    const updated = response?.data ?? response;
-    const next = patch ? { ...before, ...patch } : { ...before, ...updated };
-    setList((prev) => prev.map((item) => (item.id === before.id ? next : item)));
-    if (isUnread(before) && !isUnread(next)) window.dispatchEvent(new CustomEvent('notif:read', { detail: { count: 1 } }));
+  function apply(updated) {
+    setList((prev) => prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+    window.dispatchEvent(new Event('notif:changed'));
   }
 
-  async function run(key, notif, request, patch) {
+  async function run(key, notif, request) {
     setBusy(key);
     try {
-      apply(notif, await request(), patch);
+      apply(await request());
     } catch (err) {
       addNotification({ type: 'error', title: 'บันทึกไม่สำเร็จ', message: err.message });
     } finally {
@@ -164,7 +160,7 @@ export default function NotificationsPage() {
     setBusy('restock');
     setRestockError(null);
     try {
-      apply(notif, item ? await completeNotificationItem(notif.id, item.id) : await completeAllNotificationItems(notif.id));
+      apply(item ? await completeNotificationItem(notif.id, item.id) : await completeAllNotificationItems(notif.id));
       addNotification({ type: 'success', title: 'ยืนยันการเติมสินค้าแล้ว', message: item ? `ช่อง ${item.slotNumber}` : notif.machine?.name });
       setRestock(null);
     } catch (err) {
