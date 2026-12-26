@@ -25,7 +25,7 @@ export function SlotLegend({ slots }) {
   );
 }
 
-/** หน้าตู้ 12 ช่อง: isSelected เป็นฟังก์ชัน เพราะหน้าเติมสินค้าเลือกได้หลายช่อง */
+/** หน้าตู้ 12 ช่อง: isSelected เป็นฟังก์ชัน เพราะเลือกได้หลายช่องพร้อมกัน */
 export default function SlotGrid({ slots, isSelected, onSelect, disabled = false }) {
   return (
     <div role="group" aria-label="ช่องสินค้าในตู้" className="rounded-xl bg-fg p-3 sm:p-4">
