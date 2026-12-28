@@ -198,7 +198,7 @@ export default function MetricsPage() {
   return (
     <>
       <PageHeader
-        title="สถิติบอร์ด"
+        title="สถิติบอร์ดวงจร"
         description="RAM, CPU และสัญญาณ WiFi ของ ESP32 ในแต่ละตู้"
         actions={<Button Icon={RefreshCw} loading={loading} disabled={!machineUuid} onClick={load}>รีเฟรช</Button>}
       />

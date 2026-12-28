@@ -17,9 +17,9 @@ const NAV_ITEMS = [
   { to: '/products', label: 'สินค้า', Icon: Package },
   { to: '/transactions', label: 'การชำระเงิน', Icon: Receipt },
   { to: '/notifications', label: 'การแจ้งเตือน', Icon: Bell },
-  { to: '/metrics', label: 'สถิติบอร์ด', Icon: Activity },
   { to: '/users', label: 'ผู้ใช้และสิทธิ์', Icon: Users },
   { to: '/logs', label: 'ประวัติการทำงาน', Icon: ScrollText },
+  { to: '/metrics', label: 'สถิติบอร์ดวงจร', Icon: Activity },
 ];
 
 /** นับจากเซิร์ฟเวอร์ทุกครั้ง เพราะผู้ดูแลหลายคนอ่านรายการเดียวกันได้ และหนึ่งรายการมีได้หลายเหตุการณ์ */
