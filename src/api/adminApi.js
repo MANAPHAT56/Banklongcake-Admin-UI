@@ -39,6 +39,13 @@ export class ApiError extends Error {
 const MESSAGE_BY_CODE = {
   CUSTOMER_WEB_URL_NOT_CONFIGURED: 'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า CUSTOMER_WEB_URL จึงยังไม่รู้ที่อยู่หน้าเว็บของลูกค้า',
   DATABASE_ERROR: 'เซิร์ฟเวอร์เข้าถึงข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง',
+  FIRMWARE_COMMAND_FAILED: 'ส่งคำสั่งไปที่ตู้ไม่สำเร็จ ตู้ยังใช้รุ่นเดิม ลองใหม่อีกครั้ง',
+  FIRMWARE_FILE_INVALID: 'ไม่ใช่ไฟล์เฟิร์มแวร์ของตู้ เลือกไฟล์ที่ลงท้ายด้วย .ino.bin',
+  FIRMWARE_TOO_OLD: 'ตู้นี้ต้องอัปโหลดเฟิร์มแวร์ 2.1.0 ขึ้นไปผ่านสายหรือ LAN ก่อนหนึ่งครั้ง',
+  FIRMWARE_UPDATE_RUNNING: 'ตู้นี้กำลังอัปเดตอยู่ รอให้จบก่อน',
+  FIRMWARE_WRONG_MACHINE: 'ไฟล์นี้ตั้ง MACHINE_ID เป็นของตู้อื่น',
+  MACHINE_OFFLINE: 'ตู้ไม่ได้ออนไลน์ รอให้ตู้กลับมาก่อน',
+  ORDER_IN_PROGRESS: 'มีลูกค้ากำลังชำระเงินที่ตู้นี้ รอสักครู่แล้วลองใหม่',
   INTERNAL_ERROR: 'เซิร์ฟเวอร์ทำงานผิดพลาด ลองใหม่อีกครั้ง',
   MQTT_NOT_CONFIGURED: 'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าการเชื่อมต่อกับตู้ คำสั่งไม่ได้ถูกส่ง',
   MQTT_NOT_CONNECTED: 'เซิร์ฟเวอร์เชื่อมต่อกับตู้ไม่ได้ คำสั่งไม่ได้ถูกส่ง ลองใหม่อีกครั้ง',
@@ -511,3 +518,12 @@ export function restoreProduct(id) {
     method: 'PATCH',
   });
 }
+
+/** รุ่นปัจจุบันและประวัติการอัปเดตเฟิร์มแวร์ของตู้ */
+export const fetchFirmwareUpdates = (machineUuid) => apiFetch(`/api/admin/machines/${encodeURIComponent(machineUuid)}/firmware`);
+
+export const sendFirmware = (machineUuid, content, signature) => apiFetch(`/api/admin/machines/${encodeURIComponent(machineUuid)}/firmware`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/octet-stream', 'X-Firmware-Signature': signature },
+  body: content,
+});

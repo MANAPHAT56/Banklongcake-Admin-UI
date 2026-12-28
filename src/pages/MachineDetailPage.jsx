@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Pencil, Power } from 'lucide-react';
 import { fetchAdminLogs, fetchMachine, updateMachineStatusApi } from '../api/adminApi';
+import MachineFirmware from '../components/machines/MachineFirmware';
 import MachineQr from '../components/machines/MachineQr';
 import SlotManager from '../components/slots/SlotManager';
 import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Facts, PageHeader, Select, SkeletonList, StatusBadge, Tabs } from '../components/ui';
@@ -15,6 +16,7 @@ const TABS = [
   { value: 'slots', label: 'ช่องสินค้า' },
   { value: 'qr', label: 'QR หน้าตู้' },
   { value: 'overview', label: 'ข้อมูลตู้' },
+  { value: 'firmware', label: 'เฟิร์มแวร์' },
   { value: 'logs', label: 'ประวัติการทำงาน' },
 ];
 
@@ -202,6 +204,9 @@ export default function MachineDetailPage() {
           ? <EmptyState title="ตู้ที่ถูกลบไม่มี QR" />
           : <MachineQr machine={machine} />)}
         {tab === 'overview' && <Overview machine={machine} />}
+        {tab === 'firmware' && (machine.is_deleted
+          ? <EmptyState title="ตู้ที่ถูกลบอัปเดตเฟิร์มแวร์ไม่ได้" />
+          : <MachineFirmware machine={machine} />)}
         {tab === 'logs' && <MachineLogs machineUuid={machineUuid} />}
       </Tabs>
 
