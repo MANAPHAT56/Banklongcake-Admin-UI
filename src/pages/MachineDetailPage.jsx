@@ -16,8 +16,8 @@ const TABS = [
   { value: 'slots', label: 'ช่องสินค้า' },
   { value: 'qr', label: 'QR หน้าตู้' },
   { value: 'overview', label: 'ข้อมูลตู้' },
-  { value: 'firmware', label: 'เฟิร์มแวร์' },
   { value: 'logs', label: 'ประวัติการทำงาน' },
+  { value: 'firmware', label: 'เฟิร์มแวร์' },
 ];
 
 function mergeEvent(machine, event) {
@@ -42,8 +42,22 @@ function mergeEvent(machine, event) {
 
 function Overview({ machine }) {
   const { telemetry } = machine;
+  const hasPosition = machine.latitude != null && machine.longitude != null;
   return (
     <div className="space-y-6">
+      <Card title="ข้อมูลตู้">
+        <Facts items={[
+          ['ชื่อตู้', machine.name],
+          ['ที่ตั้ง', machine.location],
+          ['จังหวัด', machine.province || null],
+          ['พิกัด', hasPosition ? (
+            <a className="underline" target="_blank" rel="noreferrer" title="เปิดใน Google Maps" href={`https://www.google.com/maps/search/?api=1&query=${machine.latitude},${machine.longitude}`}>
+              {machine.latitude}, {machine.longitude}
+            </a>
+          ) : null],
+          ['รหัสตู้', machine.machine_uuid],
+        ]} />
+      </Card>
       <Card title="การขาย">
         <Facts items={[
           ['จำนวนที่ขาย', `${formatNumber(machine.sales_count)} รายการ`],
@@ -60,7 +74,6 @@ function Overview({ machine }) {
           ['ความแรงสัญญาณ', telemetry.rssi == null ? null : `${telemetry.rssi} dBm`],
           ['เครือข่าย', [telemetry.carrier, telemetry.signal_type].filter(Boolean).join(' ') || null],
           ['หน่วยความจำว่าง', telemetry.free_heap == null ? null : `${formatNumber(Math.round(telemetry.free_heap / 1024))} KB`],
-          ['รหัสตู้', machine.machine_uuid],
         ]} />
       </Card>
     </div>
