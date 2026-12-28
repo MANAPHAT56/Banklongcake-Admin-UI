@@ -14,6 +14,7 @@ import MachineCreatePage from './pages/MachineCreatePage';
 import MachineDetailPage from './pages/MachineDetailPage';
 import MachineEditPage from './pages/MachineEditPage';
 import MachineListPage from './pages/MachineListPage';
+import MetricsPage from './pages/MetricsPage';
 import UsersPage from './pages/UsersPage';
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="/products" element={<ProductDashboard />} />
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/metrics" element={<MetricsPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/logs" element={<AdminLogs />} />
             </Route>

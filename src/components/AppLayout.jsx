@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  Bell, LayoutDashboard, LogOut, Menu, Package, Receipt, Refrigerator, ScrollText, Users,
+  Activity, Bell, LayoutDashboard, LogOut, Menu, Package, Receipt, Refrigerator, ScrollText, Users,
 } from 'lucide-react';
 import { fetchNotifications } from '../api/adminApi';
 import { useAuth } from '../AuthContext';
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { to: '/products', label: 'สินค้า', Icon: Package },
   { to: '/transactions', label: 'การชำระเงิน', Icon: Receipt },
   { to: '/notifications', label: 'การแจ้งเตือน', Icon: Bell },
+  { to: '/metrics', label: 'สถิติบอร์ด', Icon: Activity },
   { to: '/users', label: 'ผู้ใช้และสิทธิ์', Icon: Users },
   { to: '/logs', label: 'ประวัติการทำงาน', Icon: ScrollText },
 ];

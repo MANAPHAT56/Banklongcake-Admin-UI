@@ -150,6 +150,11 @@ export function fetchMachine(machineUuid, { includeDeleted = false } = {}) {
     .then((data) => data.machine ?? data);
 }
 
+/** range: 24h, 7d (รายชั่วโมง) หรือ 90d, 1y (รายวัน) */
+export function fetchMachineMetrics(machineUuid, range) {
+  return apiFetch(`/api/admin/machines/${machinePath(machineUuid)}/metrics?range=${range}`);
+}
+
 export function createMachine(body) {
   return apiFetch('/api/admin/machines', {
     method: 'POST',
